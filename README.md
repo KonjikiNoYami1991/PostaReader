@@ -15,16 +15,17 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 
 ![Schermata iniziale](docs/screenshot.png)
 
-## Novità della 3.2.2
-Il verificatore di firme integrato è ora quello del **P7MReader 3.2.1** (prima era il 3.0):
-- **Trusted List AgID autentica**: si usa solo se la sua firma è integra e il firmatario è quello indicato dalla Commissione europea nella **LOTL**; una lista manomessa viene scartata.
-- **Stato del certificatore alla data della firma** (storico ServiceHistory della lista), non solo quello di oggi.
-- Nuovo controllo **«Qualificazione eIDAS»**: firma qualificata (QES), AdES/QC, dispositivo QSCD, firma o sigillo; **marche temporali qualificate** riconosciute.
-- Controllo dell'**uso della chiave** del certificato; certificatore riconosciuto anche dopo il **rinnovo** del suo certificato (chiave/SKI); certificati **autofirmati** spiegati nell'esito.
-- **Report CSV e HTML** con la qualificazione e accessibili; il dettaglio della verifica e i `Dettagli mail.txt` dicono **quale Trusted List** è stata usata e se è autentica.
-- I pacchetti includono una **copia aggiornata della Trusted List**, così le verifiche funzionano anche al primo avvio senza rete.
+## Novità della 3.3.0
+Il verificatore di firme integrato è ora quello del **P7MReader 3.3.0**:
+- **Convalida secondo l'art. 32 del Regolamento eIDAS** (e 32 bis, 40): per ogni firma i requisiti del par. 1, lettere a–h, e del par. 2, voce per voce con il motivo; lo **pseudonimo** del firmatario (lett. e) è mostrato accanto al nome.
+- **Esito ETSI EN 319 102-1** (TOTAL-PASSED / TOTAL-FAILED / INDETERMINATE con la sotto-indicazione) e **qualificazione ETSI TS 119 172-4** (QESig, QESeal, AdESigQC…).
+- **Rapporto di convalida ETSI TS 119 102-2** (XML) dal menu *Report* della scheda Verifica firme, anche **firmato con il tuo certificato** (`.p12` / `.pfx`): firma XAdES nell'XML e versione PDF con firma PAdES. ZimbraViewer verifica le proprie firme e scopre ogni modifica.
+- Rispettata l'impostazione **«Convalida rigorosa»** del P7MReader (Verificato solo con esito ETSI TOTAL-PASSED); report di testo, CSV e HTML con la convalida.
+- **Componenti aggiornati**: pacchetti compilati con Python 3.14, cryptography 51, lxml 6.2, pyhanko 0.38, PyQt6 6.12.
 
-Novità precedenti: 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/ZimbraViewer/releases).
+> La convalida è tecnica: ZimbraViewer non è un servizio di convalida qualificato (art. 33 eIDAS), che può offrire solo un prestatore di servizi fiduciari qualificato.
+
+Novità precedenti: 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/ZimbraViewer/releases).
 
 ## Funzionalità
 
@@ -64,13 +65,14 @@ Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana �
 - **Storico della conversazione**: intestazioni dei messaggi citati/inoltrati trasformate in separatori leggibili (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`; il messaggio originale in `postacert.eml` viene mostrato direttamente.
 
-### Firme digitali (motore del P7MReader 3.2.1 integrato)
+### Firme digitali (motore del P7MReader 3.3.0 integrato)
 - **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.
 - Controfirme e **marche temporali** RFC 3161 verificate (anche **qualificate eIDAS**); validazione alla data di firma per i certificati scaduti.
 - **Trusted List AgID** come fonte delle radici: aggiornata a ogni avvio, con copia offline (anche inclusa nel pacchetto), accettata solo se la sua firma XAdES è integra e il firmatario è quello indicato dalla **LOTL della Commissione UE**.
 - **Stato del certificatore alla data della firma** (storico ServiceHistory) e controllo **«Qualificazione eIDAS»** (QES, AdES/QC, QSCD, firma o sigillo); certificatore riconosciuto anche per chiave/SKI dopo un rinnovo.
 - Controlli per ogni firma: integrità, legame firma-certificato, marca temporale, validità e **uso della chiave**, catena di fiducia (Trusted List + archivio di sistema: Windows, portachiavi macOS, CA della distribuzione Linux + CA aggiunte nel P7MReader), revoca OCSP/CRL in soft-fail, algoritmi, Trusted List, qualificazione.
-- Esiti chiari: **Verificato / Attenzione / Non valido**, con l'elenco dei controlli per ogni firma; report **CSV/HTML** accessibili, con la qualificazione e la Trusted List usata.
+- **Convalida art. 32 eIDAS** (requisiti a–h e par. 2, pseudonimo) con esito **ETSI EN 319 102-1** e qualificazione **ETSI TS 119 172-4**; rapporto **ETSI TS 119 102-2** in XML, anche firmato con un tuo certificato `.p12`/`.pfx` (XAdES + PDF PAdES).
+- Esiti chiari: **Verificato / Attenzione / Non valido**, con l'elenco dei controlli per ogni firma; report **CSV/HTML** accessibili, con la qualificazione, la convalida e la Trusted List usata.
 
 ### Esportazione
 - **Esporta PDF + allegati** (massiva sulle mail spuntate o sulla singola mail): per ogni mail una cartella `AAAA.MM.GG HH.mm.ss <oggetto>` con PDF, allegati (`.p7m` originale **e** documento estratto), `Dettagli mail.txt` con intestazioni ed esiti delle verifiche, e `postacert.eml` scompattato.
@@ -121,7 +123,7 @@ Sulle distribuzioni che vietano i namespace utente ai programmi non installati (
 ## Requisiti (avvio da sorgente)
 
 - **Windows 10/11**, **macOS 12+** o **Linux** con desktop grafico (X11 o Wayland)
-- **Python 3.12+** (testato con 3.13 e 3.15)
+- **Python 3.12+** (testato con 3.13 e 3.14)
 
 | Pacchetto | Uso | Obbligatorio |
 |---|---|---|
@@ -150,7 +152,7 @@ python "ZimbraViewer 3.2.py" "C:\Mail\export" backup.tgz takeout.zip outlook.pst
 
 ## Compilare l'eseguibile
 
-PyInstaller non fa cross-compilazione: ogni versione si compila sul proprio sistema. Il modo più semplice è il workflow **GitHub Actions** `.github/workflows/build.yml`, che compila tutte le versioni in parallelo: avvialo da *Actions → Build → Run workflow*, scrivendo nel campo *release* il tag da creare (es. `v3.2.2`) per ottenere anche la Release con tutti i pacchetti, oppure crea un tag `v*`. La build scarica da sola la Trusted List AgID più recente da includere nei pacchetti.
+PyInstaller non fa cross-compilazione: ogni versione si compila sul proprio sistema. Il modo più semplice è il workflow **GitHub Actions** `.github/workflows/build.yml`, che compila tutte le versioni in parallelo: avvialo da *Actions → Build → Run workflow*, scrivendo nel campo *release* il tag da creare (es. `v3.3.0`) per ottenere anche la Release con tutti i pacchetti, oppure crea un tag `v*`. La build scarica da sola la Trusted List AgID più recente da includere nei pacchetti.
 
 ### macOS e Linux
 

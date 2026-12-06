@@ -17,16 +17,17 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 
 ![Home screen](docs/screenshot.png)
 
-## What's new in 3.2.2
-The built-in signature verifier is now the one of **P7MReader 3.2.1** (it was 3.0):
-- **Authentic AgID Trusted List**: used only if its signature is intact and its signer is the one listed by the European Commission in the **LOTL**; a tampered list is discarded.
-- **Certifier status at signing time** (the list's ServiceHistory), not just today's status.
-- New **"eIDAS qualification"** check: qualified signature (QES), AdES/QC, QSCD device, signature or seal; **qualified timestamps** recognised.
-- **Key-usage** check; certifier recognised even after its certificate was **renewed** (key/SKI); **self-signed** certificates explained in the outcome.
-- **CSV and HTML reports** with the qualification, accessible; the verification detail and `Dettagli mail.txt` state **which Trusted List** was used and whether it is authentic.
-- Packages ship an **up-to-date copy of the Trusted List**, so verification works on first start even offline.
+## What's new in 3.3.0
+The built-in signature verifier is now the **P7MReader 3.3.0** engine:
+- **Validation under Art. 32 of the eIDAS Regulation** (and 32a, 40): for every signature the requirements of par. 1, points a–h, and par. 2, each with its reason; the signer's **pseudonym** (point e) is shown next to the name.
+- **ETSI EN 319 102-1 outcome** (TOTAL-PASSED / TOTAL-FAILED / INDETERMINATE with sub-indication) and **ETSI TS 119 172-4 qualification** (QESig, QESeal, AdESigQC…).
+- **ETSI TS 119 102-2 validation report** (XML) from the *Report* menu of the signature tab, also **signed with your own certificate** (`.p12` / `.pfx`): XAdES signature inside the XML and a PDF version with a PAdES signature. ZimbraViewer verifies its own signatures and detects any change.
+- P7MReader's **"strict validation"** setting is honoured (Verified only with ETSI TOTAL-PASSED); text, CSV and HTML reports include the validation.
+- **Updated components**: packages built with Python 3.14, cryptography 51, lxml 6.2, pyhanko 0.38, PyQt6 6.12.
 
-Earlier: 3.2.1 calendar, contacts, tasks, chats, notes and files, Carbonio and accessibility; 3.2 macOS and Linux builds. Full list in the CHANGELOG at the top of the source and in the [Releases](https://github.com/KonjikiNoYami1991/ZimbraViewer/releases).
+> This is a technical validation: ZimbraViewer is not a qualified validation service (Art. 33 eIDAS), which only a qualified trust service provider can offer.
+
+Earlier: 3.2.2 P7MReader 3.2.1 signature engine (authentic Trusted List checked against the EU LOTL, certifier status at signing time, eIDAS qualification); 3.2.1 calendar, contacts, tasks, chats, notes and files, Carbonio and accessibility; 3.2 macOS and Linux builds. Full list in the CHANGELOG at the top of the source and in the [Releases](https://github.com/KonjikiNoYami1991/ZimbraViewer/releases).
 
 ## Features
 
@@ -66,13 +67,14 @@ Time zones, all-day events, recurrences (in plain words), attendees with their r
 - **Conversation history**: quoted/forwarded headers turned into readable separators (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: banner with receipt type and certification data from `daticert.xml`; the original message inside `postacert.eml` is shown directly.
 
-### Digital signatures (built-in P7MReader 3.2.1 engine)
+### Digital signatures (built-in P7MReader 3.3.0 engine)
 - **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.
 - Counter-signatures and RFC 3161 **timestamps** verified (including **eIDAS-qualified** ones); expired certificates validated at signing time.
 - **AgID Trusted List** as the source of trust roots: refreshed at every start, with an offline copy (also bundled), accepted only if its XAdES signature is intact and its signer is the one listed in the **EU Commission's LOTL**.
 - **Certifier status at signing time** (ServiceHistory) and **"eIDAS qualification"** check (QES, AdES/QC, QSCD, signature or seal); certifier recognised by key/SKI after a renewal.
 - Checks for every signature: integrity, signing-certificate binding, timestamp, validity and **key usage**, trust chain (Trusted List + system store: Windows, macOS keychain, Linux distribution CAs + CAs added in P7MReader), OCSP/CRL revocation in soft-fail mode, algorithms, Trusted List, qualification.
-- Clear outcomes: **Verified / Warning / Invalid**, with the list of checks for every signature; accessible **CSV/HTML** reports with the qualification and the Trusted List used.
+- **Art. 32 eIDAS validation** (requirements a–h and par. 2, pseudonym) with **ETSI EN 319 102-1** outcome and **ETSI TS 119 172-4** qualification; **ETSI TS 119 102-2** XML report, optionally signed with your own `.p12`/`.pfx` certificate (XAdES + PAdES PDF).
+- Clear outcomes: **Verified / Warning / Invalid**, with the list of checks for every signature; accessible **CSV/HTML** reports with the qualification, the validation and the Trusted List used.
 
 ### Export
 - **Export PDF + attachments** (bulk on checked messages or a single one): for each message a folder `YYYY.MM.DD HH.mm.ss <subject>` containing the PDF, attachments (original `.p7m` **and** extracted document), a `Dettagli mail.txt` with headers and verification results, and unpacked `postacert.eml`.
@@ -123,7 +125,7 @@ On distributions that forbid user namespaces to non-installed programs (e.g. Ubu
 ## Requirements (running from source)
 
 - **Windows 10/11**, **macOS 12+** or **Linux** with a graphical desktop (X11 or Wayland)
-- **Python 3.12+** (tested with 3.13 and 3.15)
+- **Python 3.12+** (tested with 3.13 and 3.14)
 
 | Package | Purpose | Required |
 |---|---|---|
@@ -152,7 +154,7 @@ python "ZimbraViewer 3.2.py" "C:\Mail\export" backup.tgz takeout.zip outlook.pst
 
 ## Build the executable
 
-PyInstaller does not cross-compile: each build is made on its own OS. The easiest way is the **GitHub Actions** workflow `.github/workflows/build.yml`, which builds every version in parallel: start it from *Actions → Build → Run workflow*, typing the tag to create in the *release* field (e.g. `v3.2.2`) to also get the Release with all packages attached, or push a `v*` tag. The build downloads the latest AgID Trusted List by itself and bundles it.
+PyInstaller does not cross-compile: each build is made on its own OS. The easiest way is the **GitHub Actions** workflow `.github/workflows/build.yml`, which builds every version in parallel: start it from *Actions → Build → Run workflow*, typing the tag to create in the *release* field (e.g. `v3.3.0`) to also get the Release with all packages attached, or push a `v*` tag. The build downloads the latest AgID Trusted List by itself and bundles it.
 
 ### macOS and Linux
 

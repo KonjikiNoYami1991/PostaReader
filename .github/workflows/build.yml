@@ -34,11 +34,11 @@ jobs:
             nome: linux-x86_64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Librerie di sistema (Linux)
         if: runner.os == 'Linux'
@@ -81,7 +81,7 @@ jobs:
           chmod +x dist/*.AppImage
           APPIMAGE_EXTRACT_AND_RUN=1 timeout 25 xvfb-run -a dist/*.AppImage || [ $? -eq 124 ]
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ZimbraViewer-${{ matrix.nome }}
           path: |
@@ -96,17 +96,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Note della release (docs/release/<tag>.md, se c'è)
         env:
           TAG: ${{ inputs.release || github.ref_name }}
         run: |
           if [ -f "docs/release/$TAG.md" ]; then cp "docs/release/$TAG.md" note.md; else : > note.md; fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: pacchetti
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}
