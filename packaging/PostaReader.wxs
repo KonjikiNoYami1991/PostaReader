@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pacchetto MSI di PostaReader (Windows x64), WiX Toolset 5.
+  Compilazione (dopo la build "onedir" di PyInstaller, cartella dist\PostaReader):
+    dotnet tool install -g wix --version 5.0.2
+    wix extension add -g WixToolset.UI.wixext/5.0.2
+    wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.wixext
+        -d Versione=3.5.0 -d Radice=<cartella del repository> -bindpath Sorgente=dist\PostaReader
+        -o dist\PostaReader-3.5.0-windows-x64.msi
+
+  Parametri (vedi README, "Installazione automatica"):
+    msiexec /i PostaReader.msi /qn                          per tutti gli utenti, in Programmi (predefinito)
+    msiexec /i PostaReader.msi /qn MSIINSTALLPERUSER=1      solo per l'utente, in %LOCALAPPDATA%\Programs
+    INSTALLFOLDER="C:\percorso"   cartella di installazione
+    DESKTOPSHORTCUT=1             icona sul desktop
+    msiexec /x PostaReader.msi /qn                          disinstallazione
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="PostaReader"
+           Manufacturer="PostaReader"
+           Version="$(var.Versione)"
+           UpgradeCode="3B9E5C71-24D8-4F6A-A1C3-7E58D02F9B64"
+           Scope="perMachineOrUser"
+           Language="1040"
+           Compressed="yes">
+
+    <SummaryInformation Description="PostaReader $(var.Versione)" Manufacturer="PostaReader" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="È già installata una versione più recente di PostaReader." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="PostaReader.ico" SourceFile="$(var.Radice)\PostaReader.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PostaReader.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/KonjikiNoYami1991/PostaReader" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/KonjikiNoYami1991/PostaReader/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/KonjikiNoYami1991/PostaReader/releases/latest" />
+    <Property Id="DESKTOPSHORTCUT" Secure="yes" />
+
+    <Launch Condition="VersionNT64 AND VersionNT &gt;= 603"
+            Message="PostaReader richiede Windows 10 o 11 a 64 bit." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PostaReader" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="VoceMenuStart">
+        <Shortcut Id="CollegamentoMenu" Name="PostaReader" Description="Lettore di posta, PEC e file firmati"
+                  Target="[#PostaReaderExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\PostaReader\Installazione" Name="MenuStart"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="IconaDesktop" Condition="DESKTOPSHORTCUT = 1">
+        <Shortcut Id="CollegamentoDesktop" Name="PostaReader"
+                  Target="[#PostaReaderExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\PostaReader\Installazione" Name="Desktop"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <ComponentGroup Id="Programma" Directory="INSTALLFOLDER">
+      <Component Id="EseguibilePrincipale">
+        <File Id="PostaReaderExe" Source="!(bindpath.Sorgente)\PostaReader.exe" KeyPath="yes" />
+      </Component>
+      <Files Include="!(bindpath.Sorgente)\**">
+        <Exclude Files="!(bindpath.Sorgente)\PostaReader.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Feature Id="Principale" Title="PostaReader" AllowAbsent="no">
+      <ComponentGroupRef Id="Programma" />
+      <ComponentRef Id="VoceMenuStart" />
+      <ComponentRef Id="IconaDesktop" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Radice)\dist\licenza.rtf" />
+  </Package>
+</Wix>

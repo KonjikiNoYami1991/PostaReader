@@ -74,6 +74,85 @@ jobs:
           python -m PyInstaller --noconfirm --clean PostaReader.spec
           $ver = (Select-String -Path "PostaReader*.py" -Pattern 'VERSIONE_APP = "([^"]+)"').Matches[0].Groups[1].Value
           Move-Item dist/PostaReader.exe "dist/PostaReader-$ver-windows-x64.exe"
+          # Seconda build "onedir" (cartella dist\PostaReader) per l'installer e l'MSI: avvio più veloce del singolo exe
+          $env:ZV_ONEDIR = "1"
+          python -m PyInstaller --noconfirm --clean PostaReader.spec
+          "VER=$ver" >> $env:GITHUB_ENV
+
+      - name: Installer Inno Setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe non trovato" }
+          & $iscc.FullName "/DVersione=$env:VER" "/DSorgente=$PWD\dist\PostaReader" packaging\PostaReader.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup non riuscito" }
+
+      - name: Pacchetto MSI (Windows, WiX 5)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # WiX 5.0.2: licenza MS-RL, senza la "Open Source Maintenance Fee" introdotta da WiX 6/7
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          python packaging/licenza_rtf.py LICENSE dist/licenza.rtf
+          wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.wixext `
+            -d "Versione=$env:VER" -d "Radice=$PWD" -bindpath "Sorgente=$PWD\dist\PostaReader" `
+            -o "dist\PostaReader-$env:VER-windows-x64.msi"
+          if ($LASTEXITCODE -ne 0) { throw "WiX non riuscito" }
+
+      - name: Prova di installazione e disinstallazione (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function Prova-Avvio($exe) {
+            if (-not (Test-Path $exe)) { throw "Manca $exe" }
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 20
+            if ($p.HasExited) { throw "$exe si è chiuso subito (codice $($p.ExitCode))" }
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep 3
+          }
+          function Esegui($file, $argomenti) {
+            $p = Start-Process $file -ArgumentList $argomenti -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$file $argomenti -> codice $($p.ExitCode)" }
+          }
+          $setup = "dist\PostaReader-$env:VER-windows-x64-setup.exe"
+          $msi = (Resolve-Path "dist\PostaReader-$env:VER-windows-x64.msi").Path
+
+          Write-Host "== Inno Setup, solo utente"
+          $dir = "$env:LOCALAPPDATA\Programs\PostaReader"
+          Esegui $setup "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /TASKS=desktopicon /LOG=inno.log"
+          Prova-Avvio "$dir\PostaReader.exe"
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\PostaReader.lnk")) { throw "Manca l'icona sul desktop" }
+          Esegui "$dir\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          Start-Sleep 5
+          if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione Inno incompleta" }
+
+          Write-Host "== MSI, per tutti gli utenti, con icona sul desktop"
+          $dir = "$env:ProgramFiles\PostaReader"
+          Esegui "msiexec.exe" "/i `"$msi`" /qn /norestart DESKTOPSHORTCUT=1 /l*v msi-macchina.log"
+          Prova-Avvio "$dir\PostaReader.exe"
+          if (-not (Test-Path "$env:PUBLIC\Desktop\PostaReader.lnk")) { throw "Manca l'icona sul desktop pubblico" }
+          Esegui "msiexec.exe" "/x `"$msi`" /qn /norestart"
+          if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione MSI incompleta" }
+
+          Write-Host "== MSI, solo utente, cartella personalizzata"
+          $dir = "$env:LOCALAPPDATA\Prova PostaReader"
+          Esegui "msiexec.exe" "/i `"$msi`" /qn /norestart MSIINSTALLPERUSER=1 INSTALLFOLDER=`"$dir`" /l*v msi-utente.log"
+          Prova-Avvio "$dir\PostaReader.exe"
+          Esegui "msiexec.exe" "/x `"$msi`" /qn /norestart MSIINSTALLPERUSER=1"
+          if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione MSI per utente incompleta" }
+          Write-Host "Tutte le prove superate"
+
+      - name: Registri di installazione (se la prova fallisce)
+        if: failure() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: registri-installazione
+          path: "*.log"
+          if-no-files-found: ignore
 
       - name: Prova di avvio (Linux)
         if: runner.os == 'Linux'
@@ -91,6 +170,7 @@ jobs:
           name: PostaReader-${{ matrix.nome }}
           path: |
             dist/*.exe
+            dist/*.msi
             dist/*.dmg
             dist/*.AppImage
             dist/*.tar.gz
@@ -111,6 +191,10 @@ jobs:
         with:
           path: pacchetti
           merge-multiple: true
+      - name: Manifest dell'ultima versione (latest.json, nome fisso)
+        env:
+          TAG: ${{ inputs.release || github.ref_name }}
+        run: python3 packaging/genera_latest_json.py pacchetti "$TAG" "${{ github.repository }}"
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release || github.ref_name }}
