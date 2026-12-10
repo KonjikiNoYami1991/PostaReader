@@ -55,7 +55,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.2](#whats-new-in-342)
+- [What's new in 3.4.3](#whats-new-in-343)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
@@ -75,7 +75,13 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Where data is stored](#where-data-is-stored)
 - [License](#license)
 
-## What's new in 3.4.2
+## What's new in 3.4.3
+- **Windows installer and MSI**: besides the portable exe there is an **installer** (`-setup.exe`: current user without admin rights, or all users) and an **MSI package** for managed deployment (GPO, Intune, NinjaOne…). Both start faster than the portable exe and support unattended installs: see [the parameters](#windows-unattended-install-and-parameters).
+- **Always the latest version**: every release carries [`latest.json`](#always-download-the-latest-version) at a fixed address, with version, links and SHA-256 of the packages, for update scripts.
+- **Carbonio .zip exports**: a folder exported from the Carbonio 26.9+ webmail (*Export Archive*, .zip or .tgz) opens as is; loose messages go into a folder named after the file instead of "Root".
+- **macOS 14 Sonoma** is the real minimum (PyQt6 requires it), not macOS 12 as stated before.
+
+In 3.4.2:
 - **Long names on macOS and Linux**: exports and saves no longer fail with subjects or names full of accented letters, emoji or Chinese characters (the 255-byte file-name limit is now honoured).
 - **macOS system files ignored**: `._name`, `.DS_Store`, `__MACOSX` and the like, created by macOS on USB sticks, external drives, network shares (NAS) and in Finder zips, no longer show up as empty messages.
 - **Accented letters written by macOS**: folders with accented names no longer appear twice and are found by search, in existing indexes too.
@@ -231,7 +237,7 @@ Uninstall: `msiexec /x PostaReader-<ver>-windows-x64.msi /qn`. A newer MSI repla
 
 ### Always download the latest version
 
-Every release (from 3.5.0 on) also carries **`latest.json`**, always with the same name, so this address never changes:
+Every release (from 3.4.3 on) also carries **`latest.json`**, always with the same name, so this address never changes:
 
 ```
 https://github.com/KonjikiNoYami1991/PostaReader/releases/latest/download/latest.json

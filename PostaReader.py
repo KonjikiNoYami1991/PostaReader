@@ -4,6 +4,16 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.3 (2026-12-10)
+  Nuovo: per Windows, oltre all'exe portable, un installer (-setup.exe, Inno Setup: per il solo utente senza
+            diritti di amministratore o per tutti) e un pacchetto MSI per la distribuzione aziendale (GPO, Intune,
+            NinjaOne), entrambi con parametri per l'installazione silenziosa. Ogni release ha anche latest.json,
+            sempre allo stesso indirizzo, con versione, indirizzi e SHA-256 dei pacchetti per gli aggiornamenti
+            automatici.
+  Carbonio: l'export di una cartella dalla webmail (Carbonio 26.9+, «Esporta archivio» in .zip o .tgz) si apre
+            così com'è; se le mail sono sciolte nella radice dell'archivio finiscono in una cartella con il nome
+            del file (es. Clienti.zip -> «Clienti», Inbox.zip -> «Posta in arrivo») invece che in «Root».
+  Corretto: il minimo per macOS è macOS 14 Sonoma (lo richiede PyQt6), non macOS 12 come indicato prima.
 3.4.2 (2026-12-10)
   Corretto: su macOS (e Linux) esportazioni e salvataggi non fallono più con nomi lunghi pieni di accenti, emoji
             o caratteri cinesi: il limite di 255 byte per nome di file ora è rispettato (prima contavano solo i
@@ -399,7 +409,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.2"
+VERSIONE_APP = "3.4.3"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
@@ -2101,6 +2111,7 @@ def importa_posta(sorgente, dest, avanzamento=None, annullato=None):
         info["tipo"] = "archivio"
         if not estrai_archivio(sorgente, dest, lambda f, t: avanzamento(f * 0.5, t), annullato):
             return False, info
+        raccogli_mail_sciolte(dest, sorgente)
         if contiene_eml(dest) or (contiene_pim(dest) and not cerca_sorgenti(dest)):
             avanzamento(1.0, "Estrazione completata")
             return True, info
@@ -2140,6 +2151,40 @@ def importa_posta(sorgente, dest, avanzamento=None, annullato=None):
         raise ValueError("nessuna mail o altro dato trovato da convertire" + (f" ({conv.errori[0]})" if conv.errori else ""))
     avanzamento(1.0, f"{conv.convertite} mail pronte" + (f", {info['elementi']} altri elementi" if info["elementi"] else ""))
     return True, info
+
+
+def raccogli_mail_sciolte(dest, archivio):
+    """Archivio con le mail direttamente nella radice (es. export di una sola cartella dalla webmail di Carbonio,
+    «Esporta archivio» in .zip): tutto il contenuto va in una cartella con il nome dell'archivio, così nell'elenco
+    compare «Clienti» (o «Posta in arrivo» per Inbox.zip) e non una cartella senza nome."""
+    try:
+        voci = os.listdir(dest)
+    except OSError:
+        return
+    if not any(v.lower().endswith(".eml") and os.path.isfile(os.path.join(dest, v)) for v in voci):
+        return
+    nome = os.path.basename(archivio.rstrip("\\/"))
+    base = re.sub(r'(\.tar\.gz|\.tgz|\.tar|\.zip)$', '', nome, flags=re.IGNORECASE)
+    base = re.sub(r'[-_ ]?\d{8}([-_T ]?\d{4,6})?$', '', base) or base   # data in coda al nome: Clienti-20261210.zip
+    cartella = os.path.join(dest, nome_windows_sicuro(base, 80, "Posta", con_estensione=False))
+    os.makedirs(cartella, exist_ok=True)
+    for v in voci:
+        p = os.path.join(dest, v)
+        if p == cartella or v == NOME_DB:
+            continue
+        t = os.path.join(cartella, v)
+        try:
+            if os.path.exists(t) and os.path.isdir(p) and os.path.isdir(t):
+                for r, _d, fs in os.walk(p):
+                    for f in fs:
+                        d = os.path.join(t, os.path.relpath(r, p))
+                        os.makedirs(d, exist_ok=True)
+                        shutil.move(os.path.join(r, f), percorso_libero(d, f))
+                shutil.rmtree(p, ignore_errors=True)
+            else:
+                shutil.move(p, t if not os.path.exists(t) else percorso_libero(cartella, v))
+        except OSError:
+            pass
 
 
 def copia_file_pim(sorgente, dest, conv=None):
@@ -7323,11 +7368,12 @@ class CartaFonte(QFrame):
         lay.addWidget(b, 0, Qt.AlignmentFlag.AlignLeft)
 
 FONTI_POSTA = [
-    ("archivio", "Zimbra / Carbonio", "File .tgz: posta, rubrica, calendario, attività, chat, Valigetta",
+    ("archivio", "Zimbra / Carbonio", "File .tgz o .zip: posta, rubrica, calendario, attività, chat, Valigetta",
      ["Zimbra: Preferenze → Importa/Esporta → «Esporta», tipo «Account», tutti i tipi di dati.",
-      "Carbonio: chiedi all'amministratore l'export .tgz della casella (REST «fmt=tgz»); i .ics e .vcf "
-      "scaricati dalla webmail vanno bene lo stesso.",
-      "Trascina qui il file .tgz così com'è: lo estraggo io."],
+      "Carbonio 26.9 e successivi: nella webmail, tasto destro sulla cartella → «Esporta archivio» (Export Archive), formato ZIP "
+      "o TGZ. Versioni precedenti o casella intera: chiedi all'amministratore l'export .tgz (REST «fmt=tgz»); "
+      "i .ics e .vcf scaricati dalla webmail vanno bene lo stesso.",
+      "Trascina qui il file .zip o .tgz così com'è: lo estraggo io."],
      "Export Zimbra / Carbonio (*.tgz *.tar.gz *.tar *.zip *.ics *.vcf)"),
     ("nuvola", "Gmail / Google", "Google Takeout: Posta, Calendar, Contatti, Tasks, Keep, Chat",
      ["Vai su takeout.google.com e premi «Deseleziona tutto».",

@@ -53,7 +53,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.2](#novità-della-342)
+- [Novità della 3.4.3](#novità-della-343)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
@@ -73,7 +73,13 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Dove salva i dati](#dove-salva-i-dati)
 - [Licenza](#licenza)
 
-## Novità della 3.4.2
+## Novità della 3.4.3
+- **Installer e MSI per Windows**: oltre all'exe portable ci sono un **installer** (`-setup.exe`: per il solo utente senza diritti di amministratore, o per tutti) e un **pacchetto MSI** per la distribuzione aziendale (GPO, Intune, NinjaOne…). Entrambi si avviano più in fretta del portable e si installano anche in modo silenzioso: vedi [i parametri](#windows-installazione-automatica-e-parametri).
+- **Sempre l'ultima versione**: ogni release ha [`latest.json`](#scaricare-sempre-lultima-versione) a un indirizzo fisso, con versione, link e SHA-256 dei pacchetti, per gli script di aggiornamento.
+- **Export .zip di Carbonio**: la cartella esportata dalla webmail di Carbonio 26.9+ (*Esporta archivio*, .zip o .tgz) si apre così com'è; le mail sciolte finiscono in una cartella con il nome del file invece che in "Root".
+- **macOS 14 Sonoma** è il minimo reale (lo richiede PyQt6), non macOS 12 come indicato prima.
+
+Nella 3.4.2:
 - **Nomi lunghi su macOS e Linux**: esportazioni e salvataggi non falliscono più con oggetti o nomi pieni di accenti, emoji o caratteri cinesi (il limite di 255 byte per nome ora è rispettato).
 - **File di sistema di macOS ignorati**: `._nome`, `.DS_Store`, `__MACOSX` e simili, creati da macOS su chiavette, dischi esterni, cartelle di rete (NAS) e negli zip del Finder, non compaiono più come mail vuote.
 - **Lettere accentate scritte da macOS**: le cartelle con accenti non compaiono più due volte e si trovano con la ricerca, anche negli indici già creati.
@@ -229,7 +235,7 @@ Disinstallazione: `msiexec /x PostaReader-<ver>-windows-x64.msi /qn`. L'MSI di u
 
 ### Scaricare sempre l'ultima versione
 
-Ogni release (dalla 3.5.0) ha anche **`latest.json`**, sempre con lo stesso nome, quindi l'indirizzo non cambia mai:
+Ogni release (dalla 3.4.3) ha anche **`latest.json`**, sempre con lo stesso nome, quindi l'indirizzo non cambia mai:
 
 ```
 https://github.com/KonjikiNoYami1991/PostaReader/releases/latest/download/latest.json
@@ -240,16 +246,16 @@ Contiene versione, data e, per ogni pacchetto, nome del file, indirizzo diretto,
 ```json
 {
   "nome": "PostaReader",
-  "versione": "3.5.0",
-  "tag": "v3.5.0",
+  "versione": "3.4.3",
+  "tag": "v3.4.3",
   "pubblicata": "2026-12-11T10:00:00Z",
-  "pagina": "https://github.com/KonjikiNoYami1991/PostaReader/releases/tag/v3.5.0",
+  "pagina": "https://github.com/KonjikiNoYami1991/PostaReader/releases/tag/v3.4.3",
   "pacchetti": {
     "windows-msi": {
-      "file": "PostaReader-3.5.0-windows-x64.msi",
+      "file": "PostaReader-3.4.3-windows-x64.msi",
       "sistema": "windows",
       "descrizione": "Pacchetto MSI Windows",
-      "url": "https://github.com/KonjikiNoYami1991/PostaReader/releases/download/v3.5.0/PostaReader-3.5.0-windows-x64.msi",
+      "url": "https://github.com/KonjikiNoYami1991/PostaReader/releases/download/v3.4.3/PostaReader-3.4.3-windows-x64.msi",
       "dimensione": 200000000,
       "sha256": "…"
     }

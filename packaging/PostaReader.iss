@@ -1,6 +1,6 @@
 ; Installer Inno Setup di PostaReader (Windows x64).
 ; Compilazione (dopo la build "onedir" di PyInstaller, cartella dist\PostaReader):
-;   ISCC /DVersione=3.5.0 /DSorgente=..\dist\PostaReader packaging\PostaReader.iss
+;   ISCC /DVersione=3.4.3 /DSorgente=..\dist\PostaReader packaging\PostaReader.iss
 ; Risultato: dist\PostaReader-<ver>-windows-x64-setup.exe
 ;
 ; Parametri di installazione (vedi README, "Installazione automatica"):

@@ -8,7 +8,7 @@ import glob
 import os
 import sys
 
-VERSIONE = "3.4.2"
+VERSIONE = "3.4.3"
 SCRIPT = sorted(glob.glob("PostaReader*.py"))[-1]
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
