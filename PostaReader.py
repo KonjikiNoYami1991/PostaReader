@@ -4,6 +4,13 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.2 (non ancora pubblicata)
+  Corretto: su macOS (e Linux) esportazioni e salvataggi non fallono più con nomi lunghi pieni di accenti, emoji
+            o caratteri cinesi: il limite di 255 byte per nome di file ora è rispettato (prima contavano solo i
+            caratteri). I file "._nome", .DS_Store e le cartelle __MACOSX, .Trashes, .Spotlight-V100 che macOS
+            crea su chiavette, dischi esterni, cartelle di rete e negli zip del Finder non finiscono più tra le
+            mail (come messaggi vuoti) né tra i file estratti. I nomi di cartella scritti da macOS in forma
+            Unicode NFD non compaiono più due volte e si trovano con la ricerca (anche negli indici esistenti).
 3.4.1 (2026-12-10)
   Corretto: su macOS e Linux le mail, i calendari e gli altri file con "\" nel nome (o in quello di una cartella)
             risultavano introvabili dopo l'indicizzazione: il "\" veniva preso per un separatore di percorso, come
@@ -211,6 +218,7 @@ import asyncio
 import hashlib
 import logging
 import tarfile
+import unicodedata
 import zipfile
 import tempfile
 import mimetypes
@@ -685,10 +693,39 @@ NOMI_RISERVATI_WINDOWS = {"CON", "PRN", "AUX", "NUL",
                           *(f"COM{i}" for i in range(1, 10)),
                           *(f"LPT{i}" for i in range(1, 10))}
 
+# un nome di file può avere al massimo 255 byte (APFS e HFS+ su macOS, ext4 e quasi tutti i file system Linux) o
+# 255 unità UTF-16 (NTFS): 240 byte UTF-8 stanno dentro a tutti, con margine per il contatore "_2" di percorso_libero
+MAX_BYTE_NOME = 240
+
+def nfc(testo):
+    """Testo in forma Unicode NFC: macOS scrive spesso i nomi di file in forma NFD ("à" = "a" + accento a parte),
+    che a schermo è identica ma per confronti e ricerche è un'altra stringa."""
+    return unicodedata.normalize("NFC", str(testo or ""))
+
+# file e cartelle che macOS crea da sé su chiavette, dischi esterni, cartelle di rete (NAS) e negli zip del Finder:
+# "._nome" (AppleDouble, metadati del file "nome"), .DS_Store, __MACOSX, cestino e indici di Spotlight del volume
+CARTELLE_DI_SISTEMA_MAC = {"__macosx", ".trashes", ".spotlight-v100", ".fseventsd", ".temporaryitems",
+                           ".documentrevisions-v100", ".apdisk"}
+
+def e_file_di_sistema_mac(nome):
+    nome = os.path.basename(str(nome or ""))
+    return nome.startswith("._") or nome.lower() in (".ds_store", ".apdisk")
+
+def salta_cartelle_di_sistema_mac(dirs):
+    """Da usare in os.walk (dall'alto): non scende nelle cartelle che macOS crea da sé."""
+    dirs[:] = [d for d in dirs if d.lower() not in CARTELLE_DI_SISTEMA_MAC]
+
+def percorri(cartella, **kw):
+    """os.walk senza i file e le cartelle che macOS crea da sé."""
+    for radice, dirs, files in os.walk(cartella, **kw):
+        salta_cartelle_di_sistema_mac(dirs)
+        yield radice, dirs, [f for f in files if not e_file_di_sistema_mac(f)]
+
 def nome_windows_sicuro(nome, max_len=100, fallback="senza_nome", con_estensione=True):
-    """Nome valido su Windows: niente caratteri vietati, niente punti/spazi finali,
-    niente nomi riservati (CON, NUL...) e lunghezza limitata (l'estensione viene preservata)."""
-    nome = re.sub(r'[\\/*?:"<>|\x00-\x1F\x7F]', "_", str(nome or ""))
+    """Nome valido su Windows, macOS e Linux: niente caratteri vietati, niente punti/spazi finali,
+    niente nomi riservati (CON, NUL...), lunghezza limitata in caratteri e in byte (l'estensione viene preservata),
+    forma Unicode NFC."""
+    nome = re.sub(r'[\\/*?:"<>|\x00-\x1F\x7F]', "_", nfc(nome))
     nome = re.sub(r'\s+', ' ', nome).strip(' .')
     if not nome:
         nome = fallback
@@ -697,6 +734,8 @@ def nome_windows_sicuro(nome, max_len=100, fallback="senza_nome", con_estensione
         base, ext = nome, ""
     if len(base) + len(ext) > max_len:
         base = base[:max(1, max_len - len(ext))]
+    while len(base) > 1 and len((base + ext).encode("utf-8")) > MAX_BYTE_NOME:
+        base = base[:-1]          # accenti, emoji, cinese...: il limite vero dei file system è in byte, non in caratteri
     base = base.rstrip(' .') or "_"
     if base.split('.')[0].strip().upper() in NOMI_RISERVATI_WINDOWS:
         base = "_" + base
@@ -1239,7 +1278,7 @@ def e_cartella_maildir(d):
 def contiene_eml(cartella):
     if os.path.exists(os.path.join(cartella, NOME_DB)) or os.path.exists(os.path.join(cartella, NOME_DB_PRECEDENTE)):
         return True
-    for _r, _d, files in os.walk(cartella):
+    for _r, _d, files in percorri(cartella):
         if any(f.lower().endswith('.eml') for f in files):
             return True
     return False
@@ -1247,7 +1286,7 @@ def contiene_eml(cartella):
 def cerca_sorgenti(cartella):
     """Caselle convertibili dentro una cartella: [(tipo, percorso, cartella_logica)]."""
     trovate = []
-    for radice, dirs, files in os.walk(cartella):
+    for radice, dirs, files in percorri(cartella):
         dirs.sort()
         rel = percorso_relativo(radice, cartella)
         rel = "" if rel == "." else rel
@@ -1256,7 +1295,7 @@ def cerca_sorgenti(cartella):
             # Maildir++ (Dovecot): la casella principale è la posta in arrivo, le sottocartelle sono ".Sent", ".Lavoro.Clienti"
             nome = base[1:].replace('.', '/') if base.startswith('.') and len(base) > 1 else "Posta in arrivo"
             for sub in ("cur", "new"):
-                for f in sorted(os.listdir(os.path.join(radice, sub))):
+                for f in sorted(x for x in os.listdir(os.path.join(radice, sub)) if not e_file_di_sistema_mac(x)):
                     trovate.append(("maildir", os.path.join(radice, sub, f), nome))
             dirs[:] = [d for d in dirs if d not in ("cur", "new", "tmp")]
         for f in sorted(files):
@@ -2008,7 +2047,10 @@ def estrai_archivio(percorso, dest, avanzamento=None, annullato=None):
     annullato = annullato or (lambda: False)
 
     def destinazione(nome_interno):
-        parti = [nome_windows_sicuro(x, 120, "_") for x in nome_interno.replace('\\', '/').split('/') if x not in ("", ".", "..")]
+        grezze = [x for x in nome_interno.replace('\\', '/').split('/') if x not in ("", ".", "..")]
+        if any(x.lower() in CARTELLE_DI_SISTEMA_MAC for x in grezze) or (grezze and e_file_di_sistema_mac(grezze[-1])):
+            return None                           # metadati di macOS (zip del Finder, archivi fatti su un Mac)
+        parti = [nome_windows_sicuro(x, 120, "_") for x in grezze]
         return os.path.join(dest, *parti) if parti else None
 
     if percorso.lower().endswith('.zip'):
@@ -2174,6 +2216,7 @@ _TRADUZIONI_CARTELLE_PIM = {
 
 def _cartella_pim(rel_dir):
     parti = [re.sub(r'!\d+$', '', p) for p in rel_dir.split('/') if p and p != '.']
+    parti = [nfc(p) for p in parti]
     if parti:
         parti[0] = _TRADUZIONI_CARTELLE_PIM.get(parti[0].lower(), parti[0])
     return "/".join(parti)
@@ -3144,7 +3187,7 @@ def contiene_pim(cartella, limite=4000):
     """Vero se la cartella contiene dati non di posta leggibili (calendario, rubrica...). Guarda al massimo
     'limite' file per non rallentare l'apertura di cartelle enormi."""
     visti = 0
-    for _r, _d, files in os.walk(cartella):
+    for _r, _d, files in percorri(cartella):
         for f in files:
             visti += 1
             b = f.lower()
@@ -3159,7 +3202,7 @@ def contiene_pim(cartella, limite=4000):
 def cerca_file_pim(cartella):
     """File con dati non di posta da copiare nella cartella di destinazione durante un'importazione."""
     trovati = []
-    for radice, _dirs, files in os.walk(cartella):
+    for radice, _dirs, files in percorri(cartella):
         for f in files:
             b = f.lower()
             p = os.path.join(radice, f)
@@ -6433,7 +6476,7 @@ class IndexerWorker(QThread):
 
     def run(self):
         eml_files, pim_files = [], []
-        for root, dirs, files in os.walk(self.root_dir):
+        for root, dirs, files in percorri(self.root_dir):
             if self._is_cancelled:
                 self.finished.emit()
                 return
@@ -6513,7 +6556,7 @@ class IndexerWorker(QThread):
                         else:
                             parti_pulite.append(parte_pulita)
 
-                    cartella_finale = "/".join(parti_pulite)
+                    cartella_finale = nfc("/".join(parti_pulite))
 
                 try:
                     with open(path, 'rb') as f:
@@ -6533,11 +6576,12 @@ class IndexerWorker(QThread):
                     cursor.execute("""
                         INSERT INTO emails (cartella, mittente, destinatario, oggetto, data, file_path, corpo)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, (cartella_finale, mittente, destinatario, oggetto, data_formattata, rel_path, corpo_testo))  # percorso RELATIVO
+                    """, (cartella_finale, nfc(mittente), nfc(destinatario), nfc(oggetto), data_formattata, rel_path,
+                          nfc(corpo_testo)))  # percorso RELATIVO (così com'è sul disco); i testi in NFC per la ricerca
                     email_id = cursor.lastrowid
 
                     for nome_allegato, _part in allegati_da_msg(msg):
-                        cursor.execute("INSERT INTO allegati (email_id, nome_file) VALUES (?, ?)", (email_id, nome_allegato))
+                        cursor.execute("INSERT INTO allegati (email_id, nome_file) VALUES (?, ?)", (email_id, nfc(nome_allegato)))
                 except Exception:
                     pass
 
@@ -6891,6 +6935,18 @@ class DatabaseManager:
         self.aggiorna_schema_silenzioso()
         self.crea_tabelle()
         self.migra_percorsi_relativi()
+        self.normalizza_cartelle()
+
+    def normalizza_cartelle(self):
+        """Indici creati su macOS dalle versioni precedenti: nomi di cartella in forma NFD (stessa cartella mostrata
+        due volte, ricerca che non la trova). Si portano in NFC; i percorsi dei file restano come sono sul disco."""
+        try:
+            self.conn.create_function("nfc", 1, nfc, deterministic=True)
+            with self.conn:
+                for tabella in ("emails", "elementi"):
+                    self.conn.execute(f"UPDATE {tabella} SET cartella = nfc(cartella) WHERE cartella <> nfc(cartella)")
+        except Exception:
+            pass
 
     def migra_percorsi_relativi(self):
         """Indici creati da versioni precedenti: converte i percorsi assoluti in relativi rispetto alla
@@ -8146,7 +8202,7 @@ class MailViewerTab(QWidget):
     def esegui_ricerca(self, testo):
         if not self.db:
             return
-        testo = testo.strip()
+        testo = nfc(testo).strip()
         self.albero_cartelle.blockSignals(True)
         self.albero_cartelle.setCurrentIndex(QModelIndex())
         self.albero_cartelle.clearSelection()
@@ -8821,7 +8877,7 @@ class ScansioneWorker(QThread):
         out = []
         for p in self.percorsi:
             if os.path.isdir(p):
-                for radice, _dirs, files in os.walk(p):
+                for radice, _dirs, files in percorri(p):
                     if self.annullato:
                         break
                     out += [os.path.join(radice, f) for f in sorted(files) if supportato(f)]
