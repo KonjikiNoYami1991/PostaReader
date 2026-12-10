@@ -4,7 +4,7 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
-3.4.2 (non ancora pubblicata)
+3.4.2 (2026-12-10)
   Corretto: su macOS (e Linux) esportazioni e salvataggi non fallono più con nomi lunghi pieni di accenti, emoji
             o caratteri cinesi: il limite di 255 byte per nome di file ora è rispettato (prima contavano solo i
             caratteri). I file "._nome", .DS_Store e le cartelle __MACOSX, .Trashes, .Spotlight-V100 che macOS
@@ -399,7 +399,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.1"
+VERSIONE_APP = "3.4.2"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"

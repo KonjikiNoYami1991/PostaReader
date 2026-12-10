@@ -53,7 +53,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.1](#novità-della-341)
+- [Novità della 3.4.2](#novità-della-342)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
@@ -71,7 +71,12 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Dove salva i dati](#dove-salva-i-dati)
 - [Licenza](#licenza)
 
-## Novità della 3.4.1
+## Novità della 3.4.2
+- **Nomi lunghi su macOS e Linux**: esportazioni e salvataggi non falliscono più con oggetti o nomi pieni di accenti, emoji o caratteri cinesi (il limite di 255 byte per nome ora è rispettato).
+- **File di sistema di macOS ignorati**: `._nome`, `.DS_Store`, `__MACOSX` e simili, creati da macOS su chiavette, dischi esterni, cartelle di rete (NAS) e negli zip del Finder, non compaiono più come mail vuote.
+- **Lettere accentate scritte da macOS**: le cartelle con accenti non compaiono più due volte e si trovano con la ricerca, anche negli indici già creati.
+
+Nella 3.4.1:
 - **Correzione per macOS e Linux**: le mail, i calendari e gli altri file con `\` nel nome (o nel nome di una cartella) ora si aprono. Prima il `\` veniva preso per un separatore di percorso, come su Windows. Se un indice creato con la 3.4.0 contiene file così, ricostruiscilo con *Ricostruisci l'indice*.
 
 Nella 3.4.0:

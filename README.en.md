@@ -55,7 +55,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.1](#whats-new-in-341)
+- [What's new in 3.4.2](#whats-new-in-342)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
@@ -73,7 +73,12 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Where data is stored](#where-data-is-stored)
 - [License](#license)
 
-## What's new in 3.4.1
+## What's new in 3.4.2
+- **Long names on macOS and Linux**: exports and saves no longer fail with subjects or names full of accented letters, emoji or Chinese characters (the 255-byte file-name limit is now honoured).
+- **macOS system files ignored**: `._name`, `.DS_Store`, `__MACOSX` and the like, created by macOS on USB sticks, external drives, network shares (NAS) and in Finder zips, no longer show up as empty messages.
+- **Accented letters written by macOS**: folders with accented names no longer appear twice and are found by search, in existing indexes too.
+
+In 3.4.1:
 - **Fix for macOS and Linux**: messages, calendars and other files with `\` in their name (or in a folder name) now open. The `\` used to be taken for a path separator, as on Windows. If an index built with 3.4.0 contains such files, rebuild it with *Ricostruisci l'indice* (Rebuild index).
 
 In 3.4.0:
