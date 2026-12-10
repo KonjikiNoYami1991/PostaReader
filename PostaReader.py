@@ -4,6 +4,12 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.1 (non ancora pubblicata)
+  Corretto: su macOS e Linux le mail, i calendari e gli altri file con "\" nel nome (o in quello di una cartella)
+            risultavano introvabili dopo l'indicizzazione: il "\" veniva preso per un separatore di percorso, come
+            su Windows. Ora si converte solo il separatore del sistema in uso; anche gli indici con percorsi assoluti
+            scritti su macOS/Linux si riprendono correttamente. Gli indici già creati con questo errore vanno
+            ricostruiti con «Ricostruisci l'indice».
 3.4.0 (2026-12-10)
   Nuovo nome: ZimbraViewer diventa PostaReader (programma, pacchetti, icone, script di build). Gli indici
             zimbra_index.db, la cache della Trusted List e le preferenze delle versioni precedenti vengono ripresi
@@ -700,6 +706,12 @@ def e_percorso_assoluto(p):
     """Assoluto in stile Windows (C:\\..., \\\\server\\...) o POSIX, a prescindere dal sistema su cui gira."""
     return bool(p) and (os.path.isabs(p) or re.match(r'^[A-Za-z]:[\\/]', p) is not None or p.startswith(('\\\\', '//')))
 
+def percorso_relativo(percorso, radice):
+    """Percorso relativo con "/" come separatore, come si salva negli indici. Si converte solo il separatore del
+    sistema su cui gira: su macOS e Linux "\\" e ":" sono caratteri validi nei nomi di file e cartelle."""
+    rel = os.path.relpath(percorso, radice)
+    return rel.replace(os.sep, "/") if os.sep != "/" else rel
+
 def risolvi_percorso_eml(radice, salvato):
     """Percorso reale di un .eml a partire dal valore salvato nell'indice (relativo alla cartella dell'export)."""
     if not salvato or e_percorso_assoluto(salvato):
@@ -1237,7 +1249,7 @@ def cerca_sorgenti(cartella):
     trovate = []
     for radice, dirs, files in os.walk(cartella):
         dirs.sort()
-        rel = os.path.relpath(radice, cartella).replace('\\', '/')
+        rel = percorso_relativo(radice, cartella)
         rel = "" if rel == "." else rel
         if e_cartella_maildir(radice):
             base = os.path.basename(radice)
@@ -2091,8 +2103,8 @@ def importa_posta(sorgente, dest, avanzamento=None, annullato=None):
 def copia_file_pim(sorgente, dest, conv=None):
     """Copia nella cartella pronta calendario, rubrica, attività, note e chat trovati nella cartella d'origine."""
     for p in cerca_file_pim(sorgente):
-        rel = os.path.relpath(p, sorgente)
-        parti = [nome_windows_sicuro(x, 120, "_") for x in rel.replace('\\', '/').split('/') if x not in ("", ".", "..")]
+        rel = percorso_relativo(p, sorgente)
+        parti = [nome_windows_sicuro(x, 120, "_") for x in rel.split('/') if x not in ("", ".", "..")]
         if not parti:
             continue
         t = os.path.join(dest, "Altri dati", *parti)
@@ -2161,7 +2173,7 @@ _TRADUZIONI_CARTELLE_PIM = {
 
 
 def _cartella_pim(rel_dir):
-    parti = [re.sub(r'!\d+$', '', p) for p in rel_dir.replace('\\', '/').split('/') if p and p != '.']
+    parti = [re.sub(r'!\d+$', '', p) for p in rel_dir.split('/') if p and p != '.']
     if parti:
         parti[0] = _TRADUZIONI_CARTELLE_PIM.get(parti[0].lower(), parti[0])
     return "/".join(parti)
@@ -3090,14 +3102,14 @@ def e_file_pim(nome):
 def elementi_da_file(percorso, radice):
     """Elementi (eventi, attività, contatti, chat, note, file) contenuti in un file dell'export.
     Restituisce [(elemento, percorso_relativo_del_contenuto)]."""
-    rel = os.path.relpath(percorso, radice).replace("\\", "/")
+    rel = percorso_relativo(percorso, radice)
     rel_dir = os.path.dirname(rel)
     cartella = _cartella_pim(rel_dir)
     b = percorso.lower()
     try:
         if b.endswith(".meta"):
             elementi, contenuto = elementi_zimbra_meta(percorso, rel_dir, radice)
-            rel_c = os.path.relpath(contenuto, radice).replace("\\", "/") if contenuto else rel
+            rel_c = percorso_relativo(contenuto, radice) if contenuto else rel
             return [(e, rel_c) for e in elementi]
         if b.endswith((".appt", ".task", ".chat")):
             if os.path.exists(percorso + ".meta"):
@@ -6483,7 +6495,7 @@ class IndexerWorker(QThread):
                 if self._is_cancelled:
                     raise _Annullato()
 
-                rel_path = os.path.relpath(path, self.root_dir).replace('\\', '/')
+                rel_path = percorso_relativo(path, self.root_dir)
                 cartella_grezza = os.path.dirname(rel_path)
 
                 if not cartella_grezza:
@@ -6889,7 +6901,8 @@ class DatabaseManager:
             assoluti = [(i, p) for i, p in righe if e_percorso_assoluto(p)]
             if not assoluti:
                 return
-            spezza = lambda p: [x for x in re.split(r'[\\/]+', p) if x]
+            # percorsi POSIX: solo "/" separa (su macOS e Linux "\\" può stare nel nome); Windows: "\\" e "/"
+            spezza = lambda p: [x for x in re.split(r'/+' if p.startswith('/') and not p.startswith('//') else r'[\\/]+', p) if x]
             passo = max(1, len(assoluti) // 40)
             campione = [spezza(p) for _, p in assoluti[::passo][:40]]
             migliore_k, migliore_n = None, 0
