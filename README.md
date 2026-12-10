@@ -220,8 +220,7 @@ msiexec /i PostaReader-<ver>-windows-x64.msi /qn /norestart
 | Parametro | Effetto |
 |---|---|
 | `/qn` (`/qb` mostra solo l'avanzamento) | nessuna finestra |
-| *(predefinito)* | per tutti gli utenti, in `C:\Program Files\PostaReader` (serve l'amministratore) |
-| `MSIINSTALLPERUSER=1` | solo per l'utente, in `%LOCALAPPDATA%\Programs\PostaReader`, senza amministratore |
+| *(sempre)* | per tutti gli utenti, in `C:\Program Files\PostaReader` (serve l'amministratore; per il solo utente usa il `-setup.exe`) |
 | `INSTALLFOLDER="C:\percorso"` | cartella di installazione |
 | `DESKTOPSHORTCUT=1` | icona sul desktop |
 | `/l*v "C:\percorso\msi.log"` | registro dettagliato |

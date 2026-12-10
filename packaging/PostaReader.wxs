@@ -9,8 +9,8 @@
         -o dist\PostaReader-3.5.0-windows-x64.msi
 
   Parametri (vedi README, "Installazione automatica"):
-    msiexec /i PostaReader.msi /qn                          per tutti gli utenti, in Programmi (predefinito)
-    msiexec /i PostaReader.msi /qn MSIINSTALLPERUSER=1      solo per l'utente, in %LOCALAPPDATA%\Programs
+    msiexec /i PostaReader.msi /qn                          per tutti gli utenti, in Programmi (amministratore)
+    (per il solo utente senza amministratore c'è l'installer -setup.exe)
     INSTALLFOLDER="C:\percorso"   cartella di installazione
     DESKTOPSHORTCUT=1             icona sul desktop
     msiexec /x PostaReader.msi /qn                          disinstallazione
@@ -21,7 +21,7 @@
            Manufacturer="PostaReader"
            Version="$(var.Versione)"
            UpgradeCode="3B9E5C71-24D8-4F6A-A1C3-7E58D02F9B64"
-           Scope="perMachineOrUser"
+           Scope="perMachine"
            Language="1040"
            Compressed="yes">
 
@@ -48,7 +48,7 @@
       <Component Id="VoceMenuStart">
         <Shortcut Id="CollegamentoMenu" Name="PostaReader" Description="Lettore di posta, PEC e file firmati"
                   Target="[#PostaReaderExe]" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKMU" Key="Software\PostaReader\Installazione" Name="MenuStart"
+        <RegistryValue Root="HKLM" Key="Software\PostaReader\Installazione" Name="MenuStart"
                        Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
@@ -57,7 +57,7 @@
       <Component Id="IconaDesktop" Condition="DESKTOPSHORTCUT = 1">
         <Shortcut Id="CollegamentoDesktop" Name="PostaReader"
                   Target="[#PostaReaderExe]" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKMU" Key="Software\PostaReader\Installazione" Name="Desktop"
+        <RegistryValue Root="HKLM" Key="Software\PostaReader\Installazione" Name="Desktop"
                        Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>

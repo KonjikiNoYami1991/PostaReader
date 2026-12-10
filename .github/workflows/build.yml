@@ -138,12 +138,12 @@ jobs:
           Esegui "msiexec.exe" "/x `"$msi`" /qn /norestart"
           if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione MSI incompleta" }
 
-          Write-Host "== MSI, solo utente, cartella personalizzata"
-          $dir = "$env:LOCALAPPDATA\Prova PostaReader"
-          Esegui "msiexec.exe" "/i `"$msi`" /qn /norestart MSIINSTALLPERUSER=1 INSTALLFOLDER=`"$dir`" /l*v msi-utente.log"
+          Write-Host "== MSI, cartella personalizzata"
+          $dir = "C:\Prova PostaReader"
+          Esegui "msiexec.exe" "/i `"$msi`" /qn /norestart INSTALLFOLDER=`"$dir`" /l*v msi-cartella.log"
           Prova-Avvio "$dir\PostaReader.exe"
-          Esegui "msiexec.exe" "/x `"$msi`" /qn /norestart MSIINSTALLPERUSER=1"
-          if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione MSI per utente incompleta" }
+          Esegui "msiexec.exe" "/x `"$msi`" /qn /norestart"
+          if (Test-Path "$dir\PostaReader.exe") { throw "Disinstallazione MSI (cartella personalizzata) incompleta" }
           Write-Host "Tutte le prove superate"
 
       - name: Registri di installazione (se la prova fallisce)
