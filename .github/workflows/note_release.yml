@@ -23,5 +23,9 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           test -f "docs/release/$TAG.md" || { echo "::error::manca docs/release/$TAG.md"; exit 1; }
-          gh release edit "$TAG" --notes-file "docs/release/$TAG.md"
+          cp "docs/release/$TAG.md" note.md
+          # la riga "Full Changelog" generata da GitHub alla pubblicazione resta (con l'indirizzo attuale del repository)
+          riga=$(gh release view "$TAG" --json body -q .body | grep -m1 '^\*\*Full Changelog\*\*:' | sed "s#/ZimbraViewer/#/PostaReader/#g" || true)
+          if [ -n "$riga" ]; then printf '\n\n%s\n' "$riga" >> note.md; fi
+          gh release edit "$TAG" --notes-file note.md
           echo "Note di $TAG aggiornate"
