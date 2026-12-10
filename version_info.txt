@@ -19,12 +19,12 @@ VSVersionInfo(
           '041004B0',
           [
             StringStruct('CompanyName', ''),
-            StringStruct('FileDescription', 'ZimbraViewer - posta, calendario, contatti e firme digitali'),
+            StringStruct('FileDescription', 'PostaReader - posta, calendario, contatti e firme digitali'),
             StringStruct('FileVersion', '3.3.0.0'),
-            StringStruct('InternalName', 'ZimbraViewer'),
+            StringStruct('InternalName', 'PostaReader'),
             StringStruct('LegalCopyright', ''),
-            StringStruct('OriginalFilename', 'ZimbraViewer.exe'),
-            StringStruct('ProductName', 'ZimbraViewer 3.3.0'),
+            StringStruct('OriginalFilename', 'PostaReader.exe'),
+            StringStruct('ProductName', 'PostaReader 3.3.0'),
             StringStruct('ProductVersion', '3.3.0.0')
           ]
         )

@@ -1,9 +1,13 @@
 r"""
-ZimbraViewer 3.2 - Lettore locale di archivi di posta + verifica firme digitali (PyQt6)
-=====================================================================================
+PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt6)
+==================================================================================
 
 CHANGELOG
 ---------
+Non ancora rilasciata
+  Nuovo nome: ZimbraViewer diventa PostaReader (programma, pacchetti, icone, script di build). Gli indici
+            zimbra_index.db, la cache della Trusted List e le preferenze delle versioni precedenti vengono ripresi
+            da soli; l'installazione Linux nel menu sostituisce quella col nome precedente.
 3.3.0 (2026-12-06)
   Aggiornato: motore delle firme del P7MReader 3.3.0. Convalida secondo l'art. 32 del Regolamento eIDAS (e 32 bis,
             40): per ogni firma i requisiti del par. 1, lettere a-h, e del par. 2, voce per voce con il motivo, con lo
@@ -12,7 +16,7 @@ CHANGELOG
             QESeal, AdESigQC...); impostazione "Convalida rigorosa" del P7MReader rispettata.
   Aggiunto: nel menu «Report» della scheda Verifica firme il rapporto di convalida ETSI TS 119 102-2 (XML) e il
             rapporto firmato con un certificato dell'utente (.p12 / .pfx): firma XAdES nell'XML, versione PDF con firma
-            PAdES; ZimbraViewer verifica le proprie firme e scopre ogni modifica. Report di testo, CSV e HTML con la
+            PAdES; PostaReader verifica le proprie firme e scopre ogni modifica. Report di testo, CSV e HTML con la
             convalida eIDAS ed ETSI.
   Componenti: pacchetti compilati con Python 3.14 e le librerie più recenti (cryptography 51, lxml 6.2, pyhanko 0.38,
             PyQt6 6.12); avviso "DSA is deprecated" di cryptography 51 nascosto (le firme DSA si verificano ancora);
@@ -64,17 +68,17 @@ Firme digitali (le stesse del P7MReader): asn1crypto, pyhanko-certvalidator, pyh
 Outlook: olefile (.msg), libpff-python (.pst/.ost).
 Senza una libreria opzionale il resto funziona: le firme risultano "Non verificato", i .pst danno un messaggio chiaro.
     pip install pyqt6 pyqt6-webengine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile libpff-python pyinstaller
-    pyinstaller --noconsole --onefile --icon=zimbra_icon.ico "ZimbraViewer 3.2.py"
-macOS e Linux: ./build_zimbra.sh (usa ZimbraViewer.spec; .app + .dmg su macOS, AppImage + .tar.gz su Linux).
+    pyinstaller --noconsole --onefile --icon=PostaReader.ico PostaReader.py
+macOS e Linux: ./build_postareader.sh (usa PostaReader.spec; .app + .dmg su macOS, AppImage + .tar.gz su Linux).
 
 COME SI APRE LA POSTA
 ---------------------
 - Scheda "Inizio" (sempre presente): zona di rilascio animata e, per ogni programma (Zimbra, Gmail, Outlook,
   Thunderbird, Apple Mail, altri), i passi per ottenere l'export e il pulsante per aprirlo.
 - Pulsante "Apri…" (Ctrl+O file, Ctrl+Maiusc+O cartella), trascinamento sulla finestra (un velo animato indica dove
-  rilasciare), riga di comando (ZimbraViewer.exe "C:\Mail\export" backup.tgz mail.msg documento.p7m).
+  rilasciare), riga di comando (PostaReader.exe "C:\Mail\export" backup.tgz mail.msg documento.p7m).
 - Il formato si riconosce da solo (rileva_sorgente):
-    cartella con .eml o con zimbra_index.db  -> si apre subito
+    cartella con .eml o con postareader_index.db  -> si apre subito
     .eml                                     -> scheda della singola mail
     .msg (Outlook), .emlx (Apple)            -> convertita al volo in .eml e aperta
     .p7m, .p7s, .pdf, .xml                   -> scheda "Verifica firme"
@@ -102,7 +106,7 @@ percorsi ricevuti da riga di comando (JSON via QLocalSocket) e terminano. La fin
 INDICIZZAZIONE E PERCORSI RELATIVI
 ----------------------------------
 - Alla prima apertura di una cartella l'indice si crea da solo (thread IndexerWorker, finestra riducibile).
-  Database SQLite "zimbra_index.db" DENTRO la cartella: tabelle emails (cartella, mittente, destinatario, oggetto,
+  Database SQLite "postareader_index.db" DENTRO la cartella: tabelle emails (cartella, mittente, destinatario, oggetto,
   data, percorso, corpo testuale) e allegati.
 - Percorsi salvati RELATIVI alla cartella: si può spostare o copiare senza ri-indicizzare. Gli indici delle versioni
   precedenti (percorsi assoluti) vengono convertiti alla prima apertura, anche se la cartella è già stata spostata.
@@ -145,7 +149,7 @@ FIRME DIGITALI: IL P7MREADER INTEGRATO
   pyhanko-certvalidator verso la Trusted List AgID (eIDAS) + archivio certificati di sistema + CA aggiunte nel
   P7MReader (completata via AIA), revoca OCSP/CRL in soft-fail, validazione alla data di firma per i certificati scaduti.
 - Trusted List AgID (https://eidas.agid.gov.it/TL/TSL-IT.xml): riscaricata a ogni avvio se c'è rete e salvata in
-  %LOCALAPPDATA%\ZimbraViewer\TSL-IT.xml (macOS ~/Library/Caches/ZimbraViewer, Linux ~/.cache/ZimbraViewer); offline si usa quella copia, altrimenti il TSL-IT.xml accanto al programma
+  %LOCALAPPDATA%\PostaReader\TSL-IT.xml (macOS ~/Library/Caches/PostaReader, Linux ~/.cache/PostaReader); offline si usa quella copia, altrimenti il TSL-IT.xml accanto al programma
   (o incluso nell'exe con --add-data "TSL-IT.xml;."). Certificatori ritirati prima della firma -> "Attenzione".
 - Impostazioni lette (senza modificarle) da %APPDATA%\P7MReader\impostazioni.json; se il P7MReader non c'è, i suoi default.
 - Scheda "Verifica firme": file o cartelle intere (anche trascinati), filtri per esito e ricerca, dettaglio di ogni
@@ -235,15 +239,24 @@ IS_MAC = sys.platform == "darwin"
 IS_LINUX = sys.platform.startswith("linux")
 FROZEN = bool(getattr(sys, 'frozen', False))
 
+NOME_APP_PRECEDENTE = "ZimbraViewer"   # nome del programma fino alla 3.3.0: cache, preferenze e indici si riprendono
+
 def cartella_cache_app() -> str:
-    """Cache per utente: %LOCALAPPDATA%\\ZimbraViewer, ~/Library/Caches/ZimbraViewer, $XDG_CACHE_HOME/ZimbraViewer."""
+    """Cache per utente: %LOCALAPPDATA%\\PostaReader, ~/Library/Caches/PostaReader, $XDG_CACHE_HOME/PostaReader."""
     if IS_WIN:
         base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or os.path.expanduser("~")
     elif IS_MAC:
         base = os.path.join(os.path.expanduser("~"), "Library", "Caches")
     else:
         base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "ZimbraViewer")
+    cartella = os.path.join(base, "PostaReader")
+    precedente = os.path.join(base, NOME_APP_PRECEDENTE)     # cache delle versioni col nome precedente
+    if not os.path.exists(cartella) and os.path.isdir(precedente):
+        try:
+            os.rename(precedente, cartella)
+        except OSError:
+            pass
+    return cartella
 
 def cartelle_config_utente() -> List[str]:
     """Dove cercare le impostazioni di altri programmi (P7MReader), in ordine di preferenza."""
@@ -368,7 +381,7 @@ def prepara_webengine():
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
 VERSIONE_APP = "3.3.0"
-NOME_APP = f"ZimbraViewer {VERSIONE_APP}"
+NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
     "sfondo": "#13141B", "superficie": "#1A1B24", "rilievo": "#22232E", "hover": "#2A2C39",
@@ -641,7 +654,7 @@ def cartella_temp_allegati():
     """Cartella temporanea per gli allegati aperti al volo; viene ripulita all'uscita."""
     global _base_temp_allegati
     if _base_temp_allegati is None or not os.path.isdir(_base_temp_allegati):
-        _base_temp_allegati = tempfile.mkdtemp(prefix="ZimbraViewer_")
+        _base_temp_allegati = tempfile.mkdtemp(prefix="PostaReader_")
         atexit.register(shutil.rmtree, _base_temp_allegati, True)
     return _base_temp_allegati
 
@@ -1170,7 +1183,19 @@ except Exception as _err_pff:
     pypff = None
     PYPFF_OK, PYPFF_ERRORE = False, f"{type(_err_pff).__name__}: {_err_pff}"
 
-NOME_DB = "zimbra_index.db"
+NOME_DB = "postareader_index.db"
+NOME_DB_PRECEDENTE = "zimbra_index.db"    # indice creato dalle versioni col nome precedente
+
+def migra_indice_precedente(cartella):
+    """Rinomina l'indice creato dalle versioni col nome precedente (con i file del journal), se manca quello nuovo."""
+    vecchio, nuovo = os.path.join(cartella, NOME_DB_PRECEDENTE), os.path.join(cartella, NOME_DB)
+    if os.path.exists(vecchio) and not os.path.exists(nuovo):
+        try:
+            for suffisso in ("", "-wal", "-shm", "-journal"):
+                if os.path.exists(vecchio + suffisso):
+                    os.rename(vecchio + suffisso, nuovo + suffisso)
+        except OSError:
+            pass
 ESTENSIONI_ARCHIVIO = ('.tgz', '.tar.gz', '.tar', '.zip')
 ESTENSIONI_FIRMATI = ('.p7m', '.p7s', '.pdf', '.xml')
 ESTENSIONI_VERIFICA = ESTENSIONI_FIRMATI
@@ -1195,7 +1220,7 @@ def e_cartella_maildir(d):
     return os.path.isdir(os.path.join(d, "cur")) and os.path.isdir(os.path.join(d, "new"))
 
 def contiene_eml(cartella):
-    if os.path.exists(os.path.join(cartella, NOME_DB)):
+    if os.path.exists(os.path.join(cartella, NOME_DB)) or os.path.exists(os.path.join(cartella, NOME_DB_PRECEDENTE)):
         return True
     for _r, _d, files in os.walk(cartella):
         if any(f.lower().endswith('.eml') for f in files):
@@ -2982,8 +3007,8 @@ def _ics_dt(dt):
 def ics_da_campi(tipo, titolo, inizio=None, fine=None, luogo="", descrizione="", partecipanti=(), completata=None,
                  uid=""):
     comp = "VTODO" if tipo == "attivita" else "VJOURNAL" if tipo == "nota" else "VEVENT"
-    righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZimbraViewer//IT", f"BEGIN:{comp}",
-             f"UID:{uid or hashlib.sha1((titolo + str(inizio)).encode()).hexdigest()}@zimbraviewer",
+    righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PostaReader//IT", f"BEGIN:{comp}",
+             f"UID:{uid or hashlib.sha1((titolo + str(inizio)).encode()).hexdigest()}@postareader",
              f"SUMMARY:{_ics_escape(titolo)}"]
     if inizio:
         righe.append(f"{'DUE' if comp == 'VTODO' else 'DTSTART'}:{_ics_dt(inizio)}")
@@ -3161,7 +3186,7 @@ def esporta_elementi(elementi, percorso):
                                          azienda=campi.get("Azienda", ""), ruolo=campi.get("Ruolo", ""),
                                          note=e.get("descrizione", "")))
         return
-    righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZimbraViewer//IT"]
+    righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PostaReader//IT"]
     for e in elementi:
         if e.get("formato_raw") == "ics" and e.get("raw"):
             righe.append(e["raw"])
@@ -3170,7 +3195,7 @@ def esporta_elementi(elementi, percorso):
                 datetime.strptime(s, "%Y-%m-%d") if len(s) == 10 else None)
             corpo = ics_da_campi(e["tipo"], e["titolo"], dt(e.get("inizio", "")), dt(e.get("fine", "")),
                                  e.get("luogo", ""), e.get("descrizione", "")).decode("utf-8")
-            interno = corpo.split("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ZimbraViewer//IT\r\n", 1)[-1]
+            interno = corpo.split("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//PostaReader//IT\r\n", 1)[-1]
             righe.append(interno.rsplit("END:VCALENDAR", 1)[0].rstrip())
     righe += ["END:VCALENDAR", ""]
     with open(percorso, "w", encoding="utf-8", newline="") as f:
@@ -3231,14 +3256,14 @@ for _nome_log in ("pyhanko", "pyhanko_certvalidator"):      # gli esiti li gesti
     logging.getLogger(_nome_log).setLevel(logging.CRITICAL)
 
 MOTORE_FIRME = "motore P7MReader 3.3.0"
-APP_NAME = "ZimbraViewer"
+APP_NAME = "PostaReader"
 APP_VERSION = VERSIONE_APP
 LINGUA = "it"
 import weakref
 
 
 def T(testo: str, **valori) -> str:
-    """Testi del motore del P7MReader: in ZimbraViewer restano in italiano, si compongono soltanto."""
+    """Testi del motore del P7MReader: in PostaReader restano in italiano, si compongono soltanto."""
     return testo.format(**valori) if valori else testo
 
 MAX_ANNIDAMENTO = 6
@@ -3636,7 +3661,7 @@ def _percorso_cache_tsl() -> str:
 def _percorsi_tsl_distribuita() -> List[str]:
     cartella = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
     cartelle = [getattr(sys, '_MEIPASS', ''), cartella, os.path.dirname(cartella)]
-    if IS_MAC and FROZEN:       # ZimbraViewer.app/Contents/MacOS -> Contents/Resources e cartella che contiene l'app
+    if IS_MAC and FROZEN:       # PostaReader.app/Contents/MacOS -> Contents/Resources e cartella che contiene l'app
         contents = os.path.dirname(cartella)
         cartelle += [os.path.join(contents, "Resources"), os.path.dirname(os.path.dirname(contents))]
     return [os.path.join(c, "TSL-IT.xml") for c in cartelle if c]
@@ -3959,7 +3984,7 @@ class ArchivioFiducia:
     def lock_chiave(self, chiave):
         """Un lock asincrono per certificato: lo stesso firmatario su mille file si valida una volta sola."""
         # per ciclo asyncio (chiave debole): un lock legato a un ciclo chiuso non deve mai finire in uno nuovo
-        with self.lock:                  # in ZimbraViewer le verifiche girano in più thread, ognuno col suo ciclo
+        with self.lock:                  # in PostaReader le verifiche girano in più thread, ognuno col suo ciclo
             locks = self._lock_chiavi.setdefault(asyncio.get_running_loop(), {})
             if chiave not in locks:
                 locks[chiave] = asyncio.Lock()
@@ -5714,7 +5739,7 @@ def esporta_csv(risultati: List[RisultatoDoc], path: str):
 
 
 AVVERTENZA_CONVALIDA = T("Convalida tecnica eseguita secondo i requisiti dell'art. 32 (e 32 bis, 40) del Regolamento (UE) 910/2014 "
-                          "e le norme ETSI EN 319 102-1 / TS 119 172-4. ZimbraViewer (con il motore del P7MReader) non è un servizio di convalida qualificato "
+                          "e le norme ETSI EN 319 102-1 / TS 119 172-4. PostaReader (con il motore del P7MReader) non è un servizio di convalida qualificato "
                           "(art. 33): quello può offrirlo solo un prestatore di servizi fiduciari qualificato.")
 
 
@@ -6030,7 +6055,7 @@ def firma_pdf_pkcs12(pdf: bytes, percorso_p12: str, password: str) -> bytes:
     firmatario = signers.SimpleSigner.load_pkcs12(percorso_p12, passphrase=password.encode("utf-8") if password else None)
     if firmatario is None:
         raise ValueError(T("password errata o file PKCS#12 non valido"))
-    meta = signers.PdfSignatureMetadata(field_name="ZimbraViewer", reason=T("Rapporto di convalida firme"),
+    meta = signers.PdfSignatureMetadata(field_name="PostaReader", reason=T("Rapporto di convalida firme"),
                                         subfilter=fields.SigSeedSubFilter.PADES)
     out = signers.sign_pdf(IncrementalPdfFileWriter(io.BytesIO(pdf), strict=False), meta, signer=firmatario)
     return out.getvalue()
@@ -6093,7 +6118,7 @@ def descrivi_certificato(der: bytes) -> str:
 
 
 
-# ---------- raccordo con lo ZimbraViewer ----------
+# ---------- raccordo con il PostaReader ----------
 def _tipo_reale(dati: bytes) -> str:
     """Il tipo si riconosce dal contenuto; l'estensione conta solo se il contenuto non dice nulla."""
     testa = dati[:2048]
@@ -6839,7 +6864,7 @@ def apri_database(parent, percorso_db):
         mostra_errore_con_copia(parent, "Indice non utilizzabile",
                                 f"Non riesco ad aprire o creare l'indice della posta:\n{percorso_db}\n\n{type(e).__name__}: {e}\n\n"
                                 "Se la cartella è in sola lettura (DVD, condivisione protetta), copiala sul disco del PC e riaprila. "
-                                "Se il file è rovinato, cancella zimbra_index.db: verrà ricreato.")
+                                "Se il file è rovinato, cancella postareader_index.db: verrà ricreato.")
         return None
 
 class DatabaseManager:
@@ -7438,8 +7463,19 @@ class Suggerimento(QFrame):
         impostazioni().setValue(f"suggerimenti/{self.chiave}", True)
         self.hide()
 
+_impostazioni_migrate = False
+
 def impostazioni():
-    return QSettings("ZimbraViewer", "ZimbraViewer")
+    global _impostazioni_migrate
+    s = QSettings("PostaReader", "PostaReader")
+    if not _impostazioni_migrate:
+        _impostazioni_migrate = True
+        if not s.allKeys():               # prima volta col nuovo nome: si riprendono le preferenze precedenti
+            vecchie = QSettings(NOME_APP_PRECEDENTE, NOME_APP_PRECEDENTE)
+            for k in vecchie.allKeys():
+                s.setValue(k, vecchie.value(k))
+            s.sync()
+    return s
 
 def annuncia(widget, testo):
     """Messaggio di stato per i lettori di schermo (WCAG 4.1.3): il nome accessibile del widget cambia e Qt
@@ -7890,6 +7926,7 @@ class MailViewerTab(QWidget):
 
     # ---------- indice ----------
     def verifica_database_e_carica(self):
+        migra_indice_precedente(self.path)
         percorso_db = os.path.join(self.path, NOME_DB)
         if os.path.exists(percorso_db):
             self.db = apri_database(self, percorso_db)
@@ -7913,6 +7950,7 @@ class MailViewerTab(QWidget):
         if self.worker is not None and self.worker.isRunning():
             return
         if not self.db:
+            migra_indice_precedente(self.path)
             self._indice_nuovo = not os.path.exists(os.path.join(self.path, NOME_DB))
             self.db = apri_database(self, os.path.join(self.path, NOME_DB))
             if self.db is None:
@@ -8750,7 +8788,7 @@ class MailViewerTab(QWidget):
             mostra_errore_con_copia(self, "Errore nel salvataggio", str(e))
 
 # ==========================================
-# SCHEDA "VERIFICA FIRME" (il P7MReader dentro lo ZimbraViewer)
+# SCHEDA "VERIFICA FIRME" (il P7MReader dentro il PostaReader)
 # ==========================================
 class ScansioneWorker(QThread):
     """Cerca i file firmati (.p7m, .p7s, .pdf, .xml) nelle cartelle, senza bloccare l'interfaccia."""
@@ -9413,7 +9451,7 @@ class FirmeTab(QWidget):
 FILTRO_TUTTI = ("Tutti i formati supportati (*.tgz *.tar.gz *.tar *.zip *.mbox *.pst *.ost *.msg *.eml *.emlx "
                 "*.ics *.vcf *.csv *.p7m *.p7s *.pdf *.xml);;Tutti i file (*)")
 
-class ZimbraViewerApp(QMainWindow):
+class PostaReaderApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(NOME_APP)
@@ -9449,7 +9487,7 @@ class ZimbraViewerApp(QMainWindow):
         bl.setContentsMargins(16, 10, 16, 10)
         logo = QLabel()
         logo.setPixmap(pixmap.scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-        marchio = QLabel("ZimbraViewer")
+        marchio = QLabel("PostaReader")
         marchio.setObjectName("marchio")
         versione = QLabel(f"{VERSIONE_APP} · posta archiviata e firme digitali")
         versione.setObjectName("versione")
@@ -9835,7 +9873,7 @@ class ZimbraViewerApp(QMainWindow):
 def nome_istanza():
     """Nome del canale locale; include l'utente per non far "litigare" sessioni diverse (es. Terminal Server)."""
     utente = re.sub(r'[^A-Za-z0-9_]', '_', os.environ.get('USERNAME') or os.environ.get('USER') or 'utente')
-    return f"ZimbraViewer_SingolaIstanza_{utente}"
+    return f"PostaReader_SingolaIstanza_{utente}"
 
 def invia_a_istanza_esistente(nome, percorsi):
     """Se un'altra istanza è già in esecuzione le passa i percorsi da aprire e restituisce True."""
@@ -9889,7 +9927,7 @@ class ServerIstanza(QObject):
             percorsi = []
         self.percorsi_ricevuti.emit(percorsi)
 
-class AppZimbra(QApplication):
+class AppPostaReader(QApplication):
     """Su macOS i file aperti dal Finder (doppio clic, "Apri con", trascinamento sull'icona del Dock) non arrivano
     nella riga di comando ma come eventi FileOpen: si raccolgono e si passano alla finestra tutti insieme."""
     file_da_aprire = pyqtSignal(list)
@@ -9925,7 +9963,7 @@ class AppZimbra(QApplication):
 
 if __name__ == '__main__':
     prepara_webengine()
-    app = AppZimbra(sys.argv)
+    app = AppPostaReader(sys.argv)
 
     # Con --noconsole un errore non gestito in PyQt6 chiude il programma senza dire nulla:
     # lo si mostra in una finestra (copiabile) e il programma resta aperto.
@@ -9945,9 +9983,9 @@ if __name__ == '__main__':
         finally:
             _gestione_errore["attiva"] = False
     sys.excepthook = errore_non_gestito
-    app.setApplicationName("ZimbraViewer")
-    app.setApplicationDisplayName("ZimbraViewer")
-    app.setDesktopFileName("zimbraviewer")       # Wayland/GNOME: collega la finestra al file .desktop e alla sua icona
+    app.setApplicationName("PostaReader")
+    app.setApplicationDisplayName("PostaReader")
+    app.setDesktopFileName("postareader")       # Wayland/GNOME: collega la finestra al file .desktop e alla sua icona
     carica_accessibilita()                       # zoom, alto contrasto (anche dal sistema), animazioni ridotte
     applica_palette(ACCESSIBILITA["alto_contrasto"])
     if not IS_WIN:
@@ -9970,15 +10008,15 @@ if __name__ == '__main__':
         if invia_a_istanza_esistente(nome_ist, argomenti):
             sys.exit(0)
 
-    if not hasattr(sys, 'frozen') and IS_WIN and not os.path.exists('zimbra_icon.ico'):
+    if not hasattr(sys, 'frozen') and IS_WIN and not os.path.exists('PostaReader.ico'):
         try:
             pix = QPixmap()
             pix.loadFromData(ICON_SVG.encode('utf-8'))
-            pix.save('zimbra_icon.ico', 'ICO')
+            pix.save('PostaReader.ico', 'ICO')
         except Exception:
             pass
 
-    finestra = ZimbraViewerApp()
+    finestra = PostaReaderApp()
     server_istanza.percorsi_ricevuti.connect(finestra.richiama_finestra)
     app.file_da_aprire.connect(finestra.richiama_finestra)
     finestra.show()
@@ -9990,7 +10028,7 @@ if __name__ == '__main__':
         threading.Thread(target=prepara_archivio_fiducia, daemon=True).start()
 
     # Apertura da parametri: cartelle export, .tgz / .tar.gz / .tar, .eml
-    # Esempio: ZimbraViewer.exe "C:\Mail\export" takeout.zip outlook.pst mail.msg documento.p7m
+    # Esempio: PostaReader.exe "C:\Mail\export" takeout.zip outlook.pst mail.msg documento.p7m
     if argomenti:
         QTimer.singleShot(200, lambda: finestra.apri_percorsi(argomenti))
 

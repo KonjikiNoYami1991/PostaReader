@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Build di ZimbraViewer per macOS e Linux con PyInstaller
-#  Uso:   ./build_zimbra.sh
-#  macOS -> dist/ZimbraViewer.app  +  dist/ZimbraViewer-<ver>-macOS-<arch>.dmg
-#  Linux -> dist/ZimbraViewer-<ver>-x86_64.AppImage  +  dist/ZimbraViewer-<ver>-linux-<arch>.tar.gz
+#  Build di PostaReader per macOS e Linux con PyInstaller
+#  Uso:   ./build_postareader.sh
+#  macOS -> dist/PostaReader.app  +  dist/PostaReader-<ver>-macOS-<arch>.dmg
+#  Linux -> dist/PostaReader-<ver>-x86_64.AppImage  +  dist/PostaReader-<ver>-linux-<arch>.tar.gz
 #  Variabili facoltative:
 #    PYTHON=python3.13   interprete da usare (default: python3)
 #    NO_VENV=1           usa l'interprete così com'è, senza creare .venv-build
@@ -12,8 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-NOME="ZimbraViewer"
-VERSIONE="$(grep -m1 -oE 'VERSIONE_APP = "[^"]+"' ZimbraViewer*.py | cut -d'"' -f2)"
+NOME="PostaReader"
+VERSIONE="$(grep -m1 -oE 'VERSIONE_APP = "[^"]+"' PostaReader*.py | cut -d'"' -f2)"
 ARCH="$(uname -m)"
 OS="$(uname -s)"
 PYTHON="${PYTHON:-python3}"
@@ -33,11 +33,11 @@ if [ "${NO_PST:-0}" != "1" ]; then
 fi
 
 echo "[2/4] Icone..."
-[ -f zimbra_icon.png ] && [ -f zimbra_icon.icns ] || "$PYTHON" packaging/genera_icone.py
+[ -f PostaReader.png ] && [ -f PostaReader.icns ] || "$PYTHON" packaging/genera_icone.py
 
 echo "[3/4] Compilazione con PyInstaller..."
 rm -rf build "dist/$NOME" "dist/$NOME.app"
-"$PYTHON" -m PyInstaller --noconfirm --clean ZimbraViewer.spec
+"$PYTHON" -m PyInstaller --noconfirm --clean PostaReader.spec
 
 echo "[4/4] Pacchetto..."
 if [ "$OS" = "Darwin" ]; then
@@ -54,8 +54,8 @@ else
     PACK="dist/$NOME-$VERSIONE-linux-$ARCH"
     rm -rf "$PACK" && mkdir -p "$PACK"
     cp -a "dist/$NOME" "$PACK/"
-    cp packaging/zimbraviewer.desktop packaging/installa-linux.sh "$PACK/"
-    cp zimbra_icon.png "$PACK/zimbraviewer.png"
+    cp packaging/postareader.desktop packaging/installa-linux.sh "$PACK/"
+    cp PostaReader.png "$PACK/postareader.png"
     tar -C dist -czf "$PACK.tar.gz" "$(basename "$PACK")"
     rm -rf "$PACK"
 
@@ -63,18 +63,18 @@ else
     APPDIR="build/AppDir"
     rm -rf "$APPDIR"
     mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
-    cp -a "dist/$NOME" "$APPDIR/usr/lib/zimbraviewer"
+    cp -a "dist/$NOME" "$APPDIR/usr/lib/postareader"
     cp packaging/AppRun "$APPDIR/AppRun" && chmod +x "$APPDIR/AppRun"
-    cp packaging/zimbraviewer.desktop "$APPDIR/zimbraviewer.desktop"
-    cp packaging/zimbraviewer.desktop "$APPDIR/usr/share/applications/"
+    cp packaging/postareader.desktop "$APPDIR/postareader.desktop"
+    cp packaging/postareader.desktop "$APPDIR/usr/share/applications/"
     "$PYTHON" - <<'EOF'
 from PyQt6.QtGui import QImage
 from PyQt6.QtCore import Qt
-img = QImage("zimbra_icon.png").scaled(256, 256, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-img.save("build/AppDir/zimbraviewer.png")
-img.save("build/AppDir/usr/share/icons/hicolor/256x256/apps/zimbraviewer.png")
+img = QImage("PostaReader.png").scaled(256, 256, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+img.save("build/AppDir/postareader.png")
+img.save("build/AppDir/usr/share/icons/hicolor/256x256/apps/postareader.png")
 EOF
-    ln -sf zimbraviewer.png "$APPDIR/.DirIcon"
+    ln -sf postareader.png "$APPDIR/.DirIcon"
 
     TOOL="build/appimagetool-$ARCH.AppImage"
     if [ ! -x "$TOOL" ]; then

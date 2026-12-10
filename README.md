@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/social-preview.png" alt="ZimbraViewer" width="100%">
+  <img src="docs/social-preview.png" alt="PostaReader" width="100%">
 </p>
 
 <p align="center">
   <b>Italiano</b> · <a href="README.en.md">English</a>
 </p>
 
-# ZimbraViewer
+# PostaReader
 
 **Lettore locale di archivi di posta con verifica delle firme digitali.**
 Apre l'export di Zimbra, Carbonio, Gmail, Outlook, Thunderbird, Apple/iCloud (o qualsiasi mbox, Maildir, `.eml`, `.ics`, `.vcf`), lo indicizza in un database locale e permette di **cercare, leggere, stampare in PDF ed esportare** mail e allegati, ma anche **calendario, attività, contatti, chat, note e file** — **senza server, senza client di posta e senza internet**: i file restano sul tuo computer.
@@ -19,13 +19,13 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 Il verificatore di firme integrato è ora quello del **P7MReader 3.3.0**:
 - **Convalida secondo l'art. 32 del Regolamento eIDAS** (e 32 bis, 40): per ogni firma i requisiti del par. 1, lettere a–h, e del par. 2, voce per voce con il motivo; lo **pseudonimo** del firmatario (lett. e) è mostrato accanto al nome.
 - **Esito ETSI EN 319 102-1** (TOTAL-PASSED / TOTAL-FAILED / INDETERMINATE con la sotto-indicazione) e **qualificazione ETSI TS 119 172-4** (QESig, QESeal, AdESigQC…).
-- **Rapporto di convalida ETSI TS 119 102-2** (XML) dal menu *Report* della scheda Verifica firme, anche **firmato con il tuo certificato** (`.p12` / `.pfx`): firma XAdES nell'XML e versione PDF con firma PAdES. ZimbraViewer verifica le proprie firme e scopre ogni modifica.
+- **Rapporto di convalida ETSI TS 119 102-2** (XML) dal menu *Report* della scheda Verifica firme, anche **firmato con il tuo certificato** (`.p12` / `.pfx`): firma XAdES nell'XML e versione PDF con firma PAdES. PostaReader verifica le proprie firme e scopre ogni modifica.
 - Rispettata l'impostazione **«Convalida rigorosa»** del P7MReader (Verificato solo con esito ETSI TOTAL-PASSED); report di testo, CSV e HTML con la convalida.
 - **Componenti aggiornati**: pacchetti compilati con Python 3.14, cryptography 51, lxml 6.2, pyhanko 0.38, PyQt6 6.12.
 
-> La convalida è tecnica: ZimbraViewer non è un servizio di convalida qualificato (art. 33 eIDAS), che può offrire solo un prestatore di servizi fiduciari qualificato.
+> La convalida è tecnica: PostaReader non è un servizio di convalida qualificato (art. 33 eIDAS), che può offrire solo un prestatore di servizi fiduciari qualificato.
 
-Novità precedenti: 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/ZimbraViewer/releases).
+Novità precedenti: 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
 
 ## Funzionalità
 
@@ -58,7 +58,7 @@ Tutto ciò che l'export contiene oltre alla posta compare in **sezioni** a sinis
 Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana · lun, mer»), partecipanti con risposta, priorità e stato delle attività. Gli indici creati dalle versioni precedenti vengono completati in automatico alla prima apertura.
 
 ### Ricerca e lettura
-- Indice **SQLite** (`zimbra_index.db`) dentro la cartella, con **percorsi relativi**: la cartella si può spostare o copiare senza re-indicizzare.
+- Indice **SQLite** (`postareader_index.db`) dentro la cartella, con **percorsi relativi**: la cartella si può spostare o copiare senza re-indicizzare.
 - Ricerca su mittente, destinatario, oggetto, cartella, corpo e **nomi degli allegati**; più parole = AND, frasi esatte tra `<parentesi angolari>`.
 - Selezionando una cartella si vedono anche le mail di **tutte le sottocartelle**.
 - Anteprima Chromium sicura (link non navigabili, JavaScript spento) con immagini incorporate (`cid:`).
@@ -93,31 +93,31 @@ Le versioni pronte si scaricano dalla pagina **Releases** (oppure dagli *Artifac
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| **Windows 10/11** (x64) | `ZimbraViewer-<ver>-windows-x64.exe` | doppio clic |
-| **macOS 12+** Apple Silicon (M1…M4) | `ZimbraViewer-<ver>-macOS-arm64.dmg` | apri il `.dmg` e trascina l'app in *Applicazioni* |
-| **macOS 12+** Intel | `ZimbraViewer-<ver>-macOS-x86_64.dmg` | come sopra |
-| **Linux** x86_64 (Debian 12+, Ubuntu 22.04+, Fedora 36+, Arch, Manjaro, openSUSE…) | `ZimbraViewer-<ver>-x86_64.AppImage` | `chmod +x` e doppio clic |
-| **Linux** x86_64, installazione nel menu | `ZimbraViewer-<ver>-linux-x86_64.tar.gz` | estrai ed esegui `./installa-linux.sh` |
+| **Windows 10/11** (x64) | `PostaReader-<ver>-windows-x64.exe` | doppio clic |
+| **macOS 12+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | apri il `.dmg` e trascina l'app in *Applicazioni* |
+| **macOS 12+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | come sopra |
+| **Linux** x86_64 (Debian 12+, Ubuntu 22.04+, Fedora 36+, Arch, Manjaro, openSUSE…) | `PostaReader-<ver>-x86_64.AppImage` | `chmod +x` e doppio clic |
+| **Linux** x86_64, installazione nel menu | `PostaReader-<ver>-linux-x86_64.tar.gz` | estrai ed esegui `./installa-linux.sh` |
 
 **macOS** – l'app non è firmata con un certificato Apple Developer, quindi al primo avvio macOS la blocca: apri *Impostazioni di Sistema → Privacy e sicurezza* e premi **Apri comunque** (una volta sola). In alternativa, da Terminale:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/ZimbraViewer.app
+xattr -dr com.apple.quarantine /Applications/PostaReader.app
 ```
 
-Su macOS i file si aprono anche con *Apri con → ZimbraViewer* o trascinandoli sull'icona nel Dock.
+Su macOS i file si aprono anche con *Apri con → PostaReader* o trascinandoli sull'icona nel Dock.
 
 **Linux (AppImage)**
 
 ```bash
-chmod +x ZimbraViewer-*-x86_64.AppImage
+chmod +x PostaReader-*-x86_64.AppImage
 ```
 
 ```bash
-./ZimbraViewer-*-x86_64.AppImage
+./PostaReader-*-x86_64.AppImage
 ```
 
-Se il sistema non ha FUSE l'AppImage si avvia comunque con `--appimage-extract-and-run`, oppure usa il `.tar.gz`. Il `.tar.gz` si installa per il solo utente (in `~/.local/opt/zimbraviewer`, con voce nel menu e comando `zimbraviewer`) e si rimuove con `./installa-linux.sh --rimuovi`.
+Se il sistema non ha FUSE l'AppImage si avvia comunque con `--appimage-extract-and-run`, oppure usa il `.tar.gz`. Il `.tar.gz` si installa per il solo utente (in `~/.local/opt/postareader`, con voce nel menu e comando `postareader`) e si rimuove con `./installa-linux.sh --rimuovi`.
 Sulle distribuzioni che vietano i namespace utente ai programmi non installati (es. Ubuntu 23.10+ con AppArmor) la sandbox di Chromium dell'anteprima viene disattivata automaticamente; le anteprime restano comunque senza JavaScript e con link non navigabili.
 
 ## Requisiti (avvio da sorgente)
@@ -141,13 +141,13 @@ pip install pyqt6 pyqt6-webengine asn1crypto pyhanko pyhanko-certvalidator crypt
 ```
 
 ```bash
-python "ZimbraViewer 3.2.py"
+python PostaReader.py
 ```
 
 Riga di comando (file e cartelle in qualsiasi combinazione):
 
 ```bash
-python "ZimbraViewer 3.2.py" "C:\Mail\export" backup.tgz takeout.zip outlook.pst mail.msg documento.p7m
+python PostaReader.py "C:\Mail\export" backup.tgz takeout.zip outlook.pst mail.msg documento.p7m
 ```
 
 ## Compilare l'eseguibile
@@ -157,37 +157,37 @@ PyInstaller non fa cross-compilazione: ogni versione si compila sul proprio sist
 ### macOS e Linux
 
 ```bash
-./build_zimbra.sh
+./build_postareader.sh
 ```
 
-Crea un ambiente virtuale `.venv-build`, installa le dipendenze e usa `ZimbraViewer.spec`:
-- **macOS** → `dist/ZimbraViewer.app` e `dist/ZimbraViewer-<ver>-macOS-<arch>.dmg` (per l'architettura del Mac su cui gira);
-- **Linux** → `dist/ZimbraViewer-<ver>-x86_64.AppImage` e `dist/ZimbraViewer-<ver>-linux-x86_64.tar.gz`. Per un'AppImage compatibile con più distribuzioni compila sulla distribuzione con la glibc più vecchia da supportare (il workflow usa Ubuntu 22.04).
+Crea un ambiente virtuale `.venv-build`, installa le dipendenze e usa `PostaReader.spec`:
+- **macOS** → `dist/PostaReader.app` e `dist/PostaReader-<ver>-macOS-<arch>.dmg` (per l'architettura del Mac su cui gira);
+- **Linux** → `dist/PostaReader-<ver>-x86_64.AppImage` e `dist/PostaReader-<ver>-linux-x86_64.tar.gz`. Per un'AppImage compatibile con più distribuzioni compila sulla distribuzione con la glibc più vecchia da supportare (il workflow usa Ubuntu 22.04).
 
-`libpff-python` (per i `.pst`) si compila dai sorgenti e richiede un compilatore C (`build-essential` / `gcc` / Xcode Command Line Tools); se manca, la build prosegue senza supporto `.pst`. Le icone `zimbra_icon.png` / `.icns` si rigenerano con `python packaging/genera_icone.py`.
+`libpff-python` (per i `.pst`) si compila dai sorgenti e richiede un compilatore C (`build-essential` / `gcc` / Xcode Command Line Tools); se manca, la build prosegue senza supporto `.pst`. Le icone `PostaReader.png` / `.icns` si rigenerano con `python packaging/genera_icone.py`.
 
 ### Windows
 
-Lo script `build_zimbra.bat` installa le dipendenze e crea l'exe con PyInstaller, con icona e informazioni di versione (`version_info.txt`):
+Lo script `build_postareader.bat` installa le dipendenze e crea l'exe con PyInstaller, con icona e informazioni di versione (`version_info.txt`):
 
 ```bash
-build_zimbra.bat
+build_postareader.bat
 ```
 
 ```bash
-build_zimbra.bat onedir
+build_postareader.bat onedir
 ```
 
-Il primo crea un singolo `dist\ZimbraViewer.exe`; `onedir` crea una cartella (avvio più veloce). L'icona `zimbra_icon.ico` viene generata al primo avvio del `.py` se manca.
+Il primo crea un singolo `dist\PostaReader.exe`; `onedir` crea una cartella (avvio più veloce). L'icona `PostaReader.ico` viene generata al primo avvio del `.py` se manca.
 
 ## Dove salva i dati
 
 | Cosa | Dove |
 |---|---|
-| Indice della posta | `zimbra_index.db` dentro la cartella della posta |
-| Trusted List AgID e LOTL UE | `TSL-IT.xml` e `eu-lotl.xml` in Windows `%LOCALAPPDATA%\ZimbraViewer\` · macOS `~/Library/Caches/ZimbraViewer/` · Linux `~/.cache/ZimbraViewer/` |
+| Indice della posta | `postareader_index.db` dentro la cartella della posta |
+| Trusted List AgID e LOTL UE | `TSL-IT.xml` e `eu-lotl.xml` in Windows `%LOCALAPPDATA%\PostaReader\` · macOS `~/Library/Caches/PostaReader/` · Linux `~/.cache/PostaReader/` |
 | Impostazioni firme | lette (senza modificarle) da `P7MReader/impostazioni.json` in `%APPDATA%` (Windows), `~/Library/Application Support` (macOS) o `~/.config` (Linux), se presente |
-| Preferenze dell'interfaccia | QSettings: registro (Windows), `~/Library/Preferences` (macOS), `~/.config/ZimbraViewer` (Linux) |
+| Preferenze dell'interfaccia | QSettings: registro (Windows), `~/Library/Preferences` (macOS), `~/.config/PostaReader` (Linux) |
 | Allegati aperti al volo | cartella temporanea, ripulita all'uscita |
 
 ## Licenza

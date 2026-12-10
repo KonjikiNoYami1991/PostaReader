@@ -13,7 +13,7 @@ __pycache__/
 venv/
 
 # Dati generati dal programma
-zimbra_index.db
+postareader_index.db
 *.db-journal
 TSL-IT.xml
 

@@ -1,15 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Spec PyInstaller multipiattaforma per ZimbraViewer.
-#   Windows : python -m PyInstaller ZimbraViewer.spec            -> dist\ZimbraViewer.exe (un solo file)
-#   macOS   : python -m PyInstaller ZimbraViewer.spec            -> dist/ZimbraViewer.app
-#   Linux   : python -m PyInstaller ZimbraViewer.spec            -> dist/ZimbraViewer/ (poi AppImage con build_zimbra.sh)
+# Spec PyInstaller multipiattaforma per PostaReader.
+#   Windows : python -m PyInstaller PostaReader.spec            -> dist\PostaReader.exe (un solo file)
+#   macOS   : python -m PyInstaller PostaReader.spec            -> dist/PostaReader.app
+#   Linux   : python -m PyInstaller PostaReader.spec            -> dist/PostaReader/ (poi AppImage con build_postareader.sh)
 # Variabile ZV_ONEDIR=1 su Windows: cartella al posto del singolo exe (avvio più veloce).
 import glob
 import os
 import sys
 
 VERSIONE = "3.3.0"
-SCRIPT = sorted(glob.glob("ZimbraViewer *.py"))[-1]
+SCRIPT = sorted(glob.glob("PostaReader*.py"))[-1]
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 ONEFILE = IS_WIN and os.environ.get("ZV_ONEDIR") != "1"
@@ -34,11 +34,11 @@ for opzionale in ("certifi", "olefile", "pypff", "tzdata"):
         pass
 
 if IS_WIN:
-    icona = "zimbra_icon.ico"
+    icona = "PostaReader.ico"
 elif IS_MAC:
-    icona = "zimbra_icon.icns"
+    icona = "PostaReader.icns"
 else:
-    icona = "zimbra_icon.png"
+    icona = "PostaReader.png"
 icona = [icona] if os.path.exists(icona) else None
 
 a = Analysis(
@@ -80,7 +80,7 @@ pyz = PYZ(a.pure)
 if ONEFILE:
     exe = EXE(
         pyz, a.scripts, a.binaries, a.datas, [],
-        name="ZimbraViewer",
+        name="PostaReader",
         debug=False, bootloader_ignore_signals=False, strip=False, upx=False, upx_exclude=[],
         runtime_tmpdir=None, console=False, disable_windowed_traceback=False,
         argv_emulation=False, target_arch=None, codesign_identity=None, entitlements_file=None,
@@ -91,14 +91,14 @@ else:
     exe = EXE(
         pyz, a.scripts, [],
         exclude_binaries=True,
-        name="ZimbraViewer",
+        name="PostaReader",
         debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
         console=False, disable_windowed_traceback=False,
         argv_emulation=False, target_arch=None, codesign_identity=None, entitlements_file=None,
         version="version_info.txt" if IS_WIN and os.path.exists("version_info.txt") else None,
         icon=icona,
     )
-    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, upx_exclude=[], name="ZimbraViewer")
+    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, upx_exclude=[], name="PostaReader")
 
 if IS_MAC:
     def tipo(nome, estensioni, ruolo="Viewer"):
@@ -107,13 +107,13 @@ if IS_MAC:
 
     app = BUNDLE(
         coll,
-        name="ZimbraViewer.app",
+        name="PostaReader.app",
         icon=icona[0] if icona else None,
-        bundle_identifier="io.github.konjikinoyami1991.zimbraviewer",
+        bundle_identifier="io.github.konjikinoyami1991.postareader",
         version=VERSIONE,
         info_plist={
-            "CFBundleName": "ZimbraViewer",
-            "CFBundleDisplayName": "ZimbraViewer",
+            "CFBundleName": "PostaReader",
+            "CFBundleDisplayName": "PostaReader",
             "CFBundleShortVersionString": VERSIONE,
             "CFBundleVersion": VERSIONE,
             "LSMinimumSystemVersion": "12.0",

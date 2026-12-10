@@ -12,7 +12,7 @@ from PyQt6.QtSvg import QSvgRenderer
 
 
 def leggi_svg() -> str:
-    sorgenti = [f for f in os.listdir(RADICE) if f.startswith("ZimbraViewer") and f.endswith(".py")]
+    sorgenti = [f for f in os.listdir(RADICE) if f.startswith("PostaReader") and f.endswith(".py")]
     testo = open(os.path.join(RADICE, sorted(sorgenti)[-1]), encoding="utf-8").read()
     return re.search(r'ICON_SVG = """(.*?)"""', testo, re.S).group(1)
 
@@ -26,12 +26,12 @@ def main():
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     rend.render(p, QRectF(0, 0, 1024, 1024))
     p.end()
-    png = os.path.join(RADICE, "zimbra_icon.png")
+    png = os.path.join(RADICE, "PostaReader.png")
     img.save(png, "PNG")
     from PIL import Image
     im = Image.open(png)
-    im.save(os.path.join(RADICE, "zimbra_icon.icns"))
-    ico = os.path.join(RADICE, "zimbra_icon.ico")
+    im.save(os.path.join(RADICE, "PostaReader.icns"))
+    ico = os.path.join(RADICE, "PostaReader.ico")
     if not os.path.exists(ico):
         im.save(ico, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print("Icone generate in", RADICE)

@@ -1,15 +1,15 @@
 @echo off
 rem ============================================================
-rem  Build di Zimbra Local Viewer con PyInstaller
-rem  Uso:   build_zimbra.bat            -> un solo .exe (--onefile)
-rem         build_zimbra.bat onedir     -> cartella (avvio piu' veloce)
+rem  Build di PostaReader con PyInstaller
+rem  Uso:   build_postareader.bat            -> un solo .exe (--onefile)
+rem         build_postareader.bat onedir     -> cartella (avvio piu' veloce)
 rem ============================================================
 setlocal
 cd /d "%~dp0"
 
-set "SCRIPT=ZimbraViewer 3.2.py"
-set "NOME=ZimbraViewer"
-set "ICONA=zimbra_icon.ico"
+set "SCRIPT=PostaReader 3.2.py"
+set "NOME=PostaReader"
+set "ICONA=PostaReader.ico"
 set "VERSIONE=version_info.txt"
 
 set "MODO=--onefile"

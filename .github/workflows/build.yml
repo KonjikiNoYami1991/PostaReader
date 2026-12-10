@@ -1,6 +1,6 @@
 name: Build
 
-# Compila ZimbraViewer per Windows, macOS (Apple Silicon e Intel) e Linux.
+# Compila PostaReader per Windows, macOS (Apple Silicon e Intel) e Linux.
 # - Avvio manuale: scheda Actions -> Build -> Run workflow (i pacchetti si scaricano dagli "Artifacts" della run)
 # - Tag "v*" (es. v3.2.0): oltre agli artifacts crea una Release con tutti i pacchetti allegati
 # - Avvio manuale con "release" compilato (es. v3.2.0): GitHub crea il tag sul commit compilato e la Release
@@ -60,7 +60,7 @@ jobs:
         env:
           NO_VENV: "1"
           PYTHON: python
-        run: bash ./build_zimbra.sh
+        run: bash ./build_postareader.sh
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
@@ -70,9 +70,9 @@ jobs:
           python -m pip install pyinstaller PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata
           python -m pip install libpff-python
           if ($LASTEXITCODE -ne 0) { Write-Warning "libpff-python non installato: niente supporto .pst/.ost"; $global:LASTEXITCODE = 0 }
-          python -m PyInstaller --noconfirm --clean ZimbraViewer.spec
-          $ver = (Select-String -Path "ZimbraViewer *.py" -Pattern 'VERSIONE_APP = "([^"]+)"').Matches[0].Groups[1].Value
-          Move-Item dist/ZimbraViewer.exe "dist/ZimbraViewer-$ver-windows-x64.exe"
+          python -m PyInstaller --noconfirm --clean PostaReader.spec
+          $ver = (Select-String -Path "PostaReader*.py" -Pattern 'VERSIONE_APP = "([^"]+)"').Matches[0].Groups[1].Value
+          Move-Item dist/PostaReader.exe "dist/PostaReader-$ver-windows-x64.exe"
 
       - name: Prova di avvio (Linux)
         if: runner.os == 'Linux'
@@ -83,7 +83,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ZimbraViewer-${{ matrix.nome }}
+          name: PostaReader-${{ matrix.nome }}
           path: |
             dist/*.exe
             dist/*.dmg
@@ -110,7 +110,7 @@ jobs:
         with:
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}
-          name: ZimbraViewer ${{ inputs.release || github.ref_name }}
+          name: PostaReader ${{ inputs.release || github.ref_name }}
           files: pacchetti/*
           body_path: note.md
           generate_release_notes: true
