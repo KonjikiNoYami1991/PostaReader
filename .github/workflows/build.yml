@@ -81,6 +81,10 @@ jobs:
           chmod +x dist/*.AppImage
           APPIMAGE_EXTRACT_AND_RUN=1 timeout 25 xvfb-run -a dist/*.AppImage || [ $? -eq 124 ]
 
+      - name: Indice e link interni dei README
+        if: runner.os == 'Linux'
+        run: python packaging/genera_indice_readme.py --controlla
+
       - uses: actions/upload-artifact@v7
         with:
           name: PostaReader-${{ matrix.nome }}

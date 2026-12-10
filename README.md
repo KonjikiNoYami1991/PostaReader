@@ -6,6 +6,15 @@
   <b>Italiano</b> · <a href="README.en.md">English</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/KonjikiNoYami1991/PostaReader?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases"><img alt="Download" src="https://img.shields.io/github/downloads/KonjikiNoYami1991/PostaReader/total?style=flat-square&color=3fb950"></a>
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/KonjikiNoYami1991/PostaReader/build.yml?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licenza-GPL--3.0-blue?style=flat-square"></a>
+  <img alt="Windows · macOS · Linux" src="https://img.shields.io/badge/sistemi-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-8250df?style=flat-square">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+</p>
+
 # PostaReader
 
 **Lettore locale di archivi di posta con verifica delle firme digitali.**
@@ -13,7 +22,54 @@ Apre l'export di Zimbra, Carbonio, Gmail, Outlook, Thunderbird, Apple/iCloud (o 
 
 Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, FatturaPA) con catena di fiducia verso la **Trusted List AgID (eIDAS)**, e mostra le **PEC** come in una casella certificata.
 
+> 🚀 **Per iniziare**: scarica il pacchetto del tuo sistema dalla [pagina delle Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases/latest) e trascina sulla finestra l'export della tua casella: al resto pensa PostaReader.
+
 ![Schermata iniziale](docs/screenshot.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshot-posta.png" alt="Elenco della posta con anteprima del messaggio e allegato"></td>
+    <td width="50%"><img src="docs/screenshot-calendario.png" alt="Calendario con un appuntamento ricorrente"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Posta: elenco, anteprima e allegati</sub></td>
+    <td align="center"><sub>Calendario: ricorrenze e partecipanti in chiaro</sub></td>
+  </tr>
+</table>
+
+## In breve
+
+| | |
+|---|---|
+| 📬 **Tutta la posta, ovunque venga** | Zimbra, Carbonio, Gmail, Outlook (`.pst`/`.ost`/`.msg`), Thunderbird, Apple Mail, mbox, Maildir, `.eml` |
+| 📅 **Non solo mail** | calendario, attività, contatti, chat, note e file, esportabili in `.ics`, `.vcf`, `.csv` |
+| 🔍 **Ricerca istantanea** | indice SQLite locale: mittente, oggetto, corpo e nomi degli allegati |
+| ✍️ **Firme digitali** | CAdES, PAdES, XAdES e FatturaPA verificate sulla Trusted List AgID, convalida art. 32 eIDAS |
+| 📨 **PEC leggibili** | ricevute e dati di certificazione in chiaro, messaggio originale mostrato subito |
+| 📄 **PDF + allegati** | esportazione massiva in cartelle ordinate, con i `.p7m` già estratti |
+| 🔒 **Offline e privato** | niente server, niente account, niente internet: i file restano sul tuo computer |
+| ♿ **Accessibile** | WCAG 2.2 AA, tastiera completa, lettori di schermo, alto contrasto |
+
+## Indice
+
+- [In breve](#in-breve)
+- [Novità della 3.4.0](#novità-della-340)
+- [Funzionalità](#funzionalità)
+  - [Apertura della posta](#apertura-della-posta)
+  - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
+  - [Ricerca e lettura](#ricerca-e-lettura)
+  - [Firme digitali (motore del P7MReader 3.3.0 integrato)](#firme-digitali-motore-del-p7mreader-330-integrato)
+  - [Esportazione](#esportazione)
+  - [Interfaccia](#interfaccia)
+  - [Accessibilità (WCAG 2.2 AA / EN 301 549)](#accessibilità-wcag-22-aa--en-301-549)
+- [Download e installazione](#download-e-installazione)
+- [Requisiti (avvio da sorgente)](#requisiti-avvio-da-sorgente)
+- [Avvio da sorgente](#avvio-da-sorgente)
+- [Compilare l'eseguibile](#compilare-leseguibile)
+  - [macOS e Linux](#macos-e-linux)
+  - [Windows](#windows)
+- [Dove salva i dati](#dove-salva-i-dati)
+- [Licenza](#licenza)
 
 ## Novità della 3.4.0
 - **Nuovo nome: ZimbraViewer ora si chiama PostaReader.** Il programma legge da tempo la posta di Zimbra, Carbonio, Gmail, Outlook, Thunderbird e Apple: il nome ora lo dice. Gli indici, le preferenze e la cache della Trusted List delle versioni precedenti vengono ripresi da soli, senza reindicizzare; su Linux l'installazione nel menu sostituisce quella precedente.
@@ -150,7 +206,7 @@ python PostaReader.py "C:\Mail\export" backup.tgz takeout.zip outlook.pst mail.m
 
 ## Compilare l'eseguibile
 
-PyInstaller non fa cross-compilazione: ogni versione si compila sul proprio sistema. Il modo più semplice è il workflow **GitHub Actions** `.github/workflows/build.yml`, che compila tutte le versioni in parallelo: avvialo da *Actions → Build → Run workflow*, scrivendo nel campo *release* il tag da creare (es. `v3.3.0`) per ottenere anche la Release con tutti i pacchetti, oppure crea un tag `v*`. La build scarica da sola la Trusted List AgID più recente da includere nei pacchetti.
+PyInstaller non fa cross-compilazione: ogni versione si compila sul proprio sistema. Il modo più semplice è il workflow **GitHub Actions** `.github/workflows/build.yml`, che compila tutte le versioni in parallelo: avvialo da *Actions → Build → Run workflow*, scrivendo nel campo *release* il tag da creare (es. `v3.4.0`) per ottenere anche la Release con tutti i pacchetti, oppure crea un tag `v*`. La build scarica da sola la Trusted List AgID più recente da includere nei pacchetti.
 
 ### macOS e Linux
 

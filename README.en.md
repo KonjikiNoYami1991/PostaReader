@@ -6,6 +6,15 @@
   <a href="README.md">Italiano</a> · <b>English</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/KonjikiNoYami1991/PostaReader?style=flat-square&color=2f81f7"></a>
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases"><img alt="Download" src="https://img.shields.io/github/downloads/KonjikiNoYami1991/PostaReader/total?style=flat-square&color=3fb950"></a>
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/KonjikiNoYami1991/PostaReader/build.yml?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square"></a>
+  <img alt="Windows · macOS · Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-8250df?style=flat-square">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+</p>
+
 # PostaReader
 
 **Offline mail-archive viewer with digital signature verification.**
@@ -15,7 +24,54 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 
 > The user interface is in Italian.
 
+> 🚀 **Getting started**: download the package for your system from the [Releases page](https://github.com/KonjikiNoYami1991/PostaReader/releases/latest) and drop your mailbox export onto the window: PostaReader does the rest.
+
 ![Home screen](docs/screenshot.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshot-posta.png" alt="Message list with message preview and attachment"></td>
+    <td width="50%"><img src="docs/screenshot-calendario.png" alt="Calendar with a recurring appointment"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Mail: list, preview and attachments</sub></td>
+    <td align="center"><sub>Calendar: recurrences and attendees in plain words</sub></td>
+  </tr>
+</table>
+
+## At a glance
+
+| | |
+|---|---|
+| 📬 **All your mail, wherever it comes from** | Zimbra, Carbonio, Gmail, Outlook (`.pst`/`.ost`/`.msg`), Thunderbird, Apple Mail, mbox, Maildir, `.eml` |
+| 📅 **Not just mail** | calendar, tasks, contacts, chats, notes and files, exportable to `.ics`, `.vcf`, `.csv` |
+| 🔍 **Instant search** | local SQLite index: sender, subject, body and attachment names |
+| ✍️ **Digital signatures** | CAdES, PAdES, XAdES and FatturaPA checked against the AgID Trusted List, Art. 32 eIDAS validation |
+| 📨 **Readable PEC** | receipts and certification data in plain words, original message shown right away |
+| 📄 **PDF + attachments** | bulk export into tidy folders, with `.p7m` contents already extracted |
+| 🔒 **Offline and private** | no server, no account, no internet: your files stay on your computer |
+| ♿ **Accessible** | WCAG 2.2 AA, full keyboard use, screen readers, high contrast |
+
+## Contents
+
+- [At a glance](#at-a-glance)
+- [What's new in 3.4.0](#whats-new-in-340)
+- [Features](#features)
+  - [Opening mail](#opening-mail)
+  - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
+  - [Search and reading](#search-and-reading)
+  - [Digital signatures (built-in P7MReader 3.3.0 engine)](#digital-signatures-built-in-p7mreader-330-engine)
+  - [Export](#export)
+  - [Interface](#interface)
+  - [Accessibility (WCAG 2.2 AA / EN 301 549)](#accessibility-wcag-22-aa--en-301-549)
+- [Download and install](#download-and-install)
+- [Requirements (running from source)](#requirements-running-from-source)
+- [Run from source](#run-from-source)
+- [Build the executable](#build-the-executable)
+  - [macOS and Linux](#macos-and-linux)
+  - [Windows](#windows)
+- [Where data is stored](#where-data-is-stored)
+- [License](#license)
 
 ## What's new in 3.4.0
 - **New name: ZimbraViewer is now PostaReader.** The program has long read mail from Zimbra, Carbonio, Gmail, Outlook, Thunderbird and Apple: now the name says so. Indexes, preferences and the Trusted List cache of earlier versions are picked up automatically, with no re-indexing; on Linux the menu install replaces the previous one.
@@ -152,7 +208,7 @@ python PostaReader.py "C:\Mail\export" backup.tgz takeout.zip outlook.pst mail.m
 
 ## Build the executable
 
-PyInstaller does not cross-compile: each build is made on its own OS. The easiest way is the **GitHub Actions** workflow `.github/workflows/build.yml`, which builds every version in parallel: start it from *Actions → Build → Run workflow*, typing the tag to create in the *release* field (e.g. `v3.3.0`) to also get the Release with all packages attached, or push a `v*` tag. The build downloads the latest AgID Trusted List by itself and bundles it.
+PyInstaller does not cross-compile: each build is made on its own OS. The easiest way is the **GitHub Actions** workflow `.github/workflows/build.yml`, which builds every version in parallel: start it from *Actions → Build → Run workflow*, typing the tag to create in the *release* field (e.g. `v3.4.0`) to also get the Release with all packages attached, or push a `v*` tag. The build downloads the latest AgID Trusted List by itself and bundles it.
 
 ### macOS and Linux
 
