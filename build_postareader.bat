@@ -7,7 +7,7 @@ rem ============================================================
 setlocal
 cd /d "%~dp0"
 
-set "SCRIPT=PostaReader 3.2.py"
+set "SCRIPT=PostaReader.py"
 set "NOME=PostaReader"
 set "ICONA=PostaReader.ico"
 set "VERSIONE=version_info.txt"
