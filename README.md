@@ -15,17 +15,15 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 
 ![Schermata iniziale](docs/screenshot.png)
 
-## Novità della 3.3.0
-Il verificatore di firme integrato è ora quello del **P7MReader 3.3.0**:
-- **Convalida secondo l'art. 32 del Regolamento eIDAS** (e 32 bis, 40): per ogni firma i requisiti del par. 1, lettere a–h, e del par. 2, voce per voce con il motivo; lo **pseudonimo** del firmatario (lett. e) è mostrato accanto al nome.
-- **Esito ETSI EN 319 102-1** (TOTAL-PASSED / TOTAL-FAILED / INDETERMINATE con la sotto-indicazione) e **qualificazione ETSI TS 119 172-4** (QESig, QESeal, AdESigQC…).
-- **Rapporto di convalida ETSI TS 119 102-2** (XML) dal menu *Report* della scheda Verifica firme, anche **firmato con il tuo certificato** (`.p12` / `.pfx`): firma XAdES nell'XML e versione PDF con firma PAdES. PostaReader verifica le proprie firme e scopre ogni modifica.
-- Rispettata l'impostazione **«Convalida rigorosa»** del P7MReader (Verificato solo con esito ETSI TOTAL-PASSED); report di testo, CSV e HTML con la convalida.
-- **Componenti aggiornati**: pacchetti compilati con Python 3.14, cryptography 51, lxml 6.2, pyhanko 0.38, PyQt6 6.12.
+## Novità della 3.4.0
+- **Nuovo nome: ZimbraViewer ora si chiama PostaReader.** Il programma legge da tempo la posta di Zimbra, Carbonio, Gmail, Outlook, Thunderbird e Apple: il nome ora lo dice. Gli indici, le preferenze e la cache della Trusted List delle versioni precedenti vengono ripresi da soli, senza reindicizzare; su Linux l'installazione nel menu sostituisce quella precedente.
+- **Componenti aggiornati**: pacchetti compilati con **Python 3.15** e le librerie più recenti (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
+- Su macOS e Linux sparite la riga chiara sotto le schede e i bordi chiari delle barre di scorrimento con il tema di sistema chiaro.
+- Motore delle firme: **P7MReader 3.3.0**, l'ultima versione disponibile (convalida secondo l'art. 32 eIDAS, esito ETSI, rapporto ETSI TS 119 102-2 firmato).
 
 > La convalida è tecnica: PostaReader non è un servizio di convalida qualificato (art. 33 eIDAS), che può offrire solo un prestatore di servizi fiduciari qualificato.
 
-Novità precedenti: 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
+Novità precedenti: 3.3.0 motore delle firme del P7MReader 3.3.0 (convalida art. 32 eIDAS, esito e qualificazione ETSI, rapporto di convalida firmato); 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. Fino alla 3.3.0 il programma si chiamava ZimbraViewer. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
 
 ## Funzionalità
 
@@ -123,7 +121,7 @@ Sulle distribuzioni che vietano i namespace utente ai programmi non installati (
 ## Requisiti (avvio da sorgente)
 
 - **Windows 10/11**, **macOS 12+** o **Linux** con desktop grafico (X11 o Wayland)
-- **Python 3.12+** (testato con 3.13 e 3.14)
+- **Python 3.12+** (testato con 3.13, 3.14 e 3.15)
 
 | Pacchetto | Uso | Obbligatorio |
 |---|---|---|

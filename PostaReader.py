@@ -4,10 +4,15 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
-Non ancora rilasciata
+3.4.0 (2026-12-10)
   Nuovo nome: ZimbraViewer diventa PostaReader (programma, pacchetti, icone, script di build). Gli indici
             zimbra_index.db, la cache della Trusted List e le preferenze delle versioni precedenti vengono ripresi
             da soli; l'installazione Linux nel menu sostituisce quella col nome precedente.
+  Aggiornato: pacchetti compilati con Python 3.15 e le librerie più recenti (cryptography 51.0.1,
+            pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1). Motore delle firme: P7MReader
+            3.3.0, l'ultima versione disponibile.
+  Corretto: su macOS e Linux la riga chiara sotto le schede e i bordi chiari delle barre di scorrimento con il
+            tema di sistema chiaro.
 3.3.0 (2026-12-06)
   Aggiornato: motore delle firme del P7MReader 3.3.0. Convalida secondo l'art. 32 del Regolamento eIDAS (e 32 bis,
             40): per ogni firma i requisiti del par. 1, lettere a-h, e del par. 2, voce per voce con il motivo, con lo
@@ -226,7 +231,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QH
 from PyQt6.QtCore import (Qt, QThread, QObject, pyqtSignal, QTimer, QUrl, QSize, QRectF, QPointF, QSettings,
                           QPropertyAnimation, QEasingCurve, QEvent, QModelIndex)
 from PyQt6.QtGui import (QIcon, QPixmap, QDesktopServices, QShortcut, QKeySequence, QColor, QPainter, QPen,
-                         QLinearGradient)
+                         QLinearGradient, QPalette)
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
@@ -380,7 +385,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.3.0"
+VERSIONE_APP = "3.4.0"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
@@ -9532,6 +9537,7 @@ class PostaReaderApp(QMainWindow):
 
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().setDrawBase(False)       # dopo setDocumentMode: su macOS e Linux (Fusion) la base è una riga chiara
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
         self.tabs.tabCloseRequested.connect(self.chiudi_tab)
@@ -9990,6 +9996,17 @@ if __name__ == '__main__':
     applica_palette(ACCESSIBILITA["alto_contrasto"])
     if not IS_WIN:
         app.setStyle("Fusion")                   # il foglio di stile è pensato su Fusion/Windows, non sullo stile macOS
+        # Le parti che Fusion disegna da sé (bordi delle barre di scorrimento...) usano la palette: scura come il programma,
+        # anche se il sistema ha il tema chiaro
+        _pal = app.palette()
+        for _ruolo, _colore in ((QPalette.ColorRole.Window, C["sfondo"]), (QPalette.ColorRole.Base, C["superficie"]),
+                                (QPalette.ColorRole.Button, C["rilievo"]), (QPalette.ColorRole.Light, C["bordo"]),
+                                (QPalette.ColorRole.Midlight, C["bordo"]), (QPalette.ColorRole.Mid, C["bordo_tenue"]),
+                                (QPalette.ColorRole.Dark, C["sfondo"]), (QPalette.ColorRole.Shadow, C["sfondo"]),
+                                (QPalette.ColorRole.WindowText, C["testo"]), (QPalette.ColorRole.Text, C["testo"]),
+                                (QPalette.ColorRole.ButtonText, C["testo"])):
+            _pal.setColor(_ruolo, QColor(_colore))
+        app.setPalette(_pal)
     applica_stile(app)
     _pix_icona = QPixmap()
     _pix_icona.loadFromData(ICON_SVG.encode('utf-8'))

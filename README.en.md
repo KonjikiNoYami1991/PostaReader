@@ -17,17 +17,15 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 
 ![Home screen](docs/screenshot.png)
 
-## What's new in 3.3.0
-The built-in signature verifier is now the **P7MReader 3.3.0** engine:
-- **Validation under Art. 32 of the eIDAS Regulation** (and 32a, 40): for every signature the requirements of par. 1, points a–h, and par. 2, each with its reason; the signer's **pseudonym** (point e) is shown next to the name.
-- **ETSI EN 319 102-1 outcome** (TOTAL-PASSED / TOTAL-FAILED / INDETERMINATE with sub-indication) and **ETSI TS 119 172-4 qualification** (QESig, QESeal, AdESigQC…).
-- **ETSI TS 119 102-2 validation report** (XML) from the *Report* menu of the signature tab, also **signed with your own certificate** (`.p12` / `.pfx`): XAdES signature inside the XML and a PDF version with a PAdES signature. PostaReader verifies its own signatures and detects any change.
-- P7MReader's **"strict validation"** setting is honoured (Verified only with ETSI TOTAL-PASSED); text, CSV and HTML reports include the validation.
-- **Updated components**: packages built with Python 3.14, cryptography 51, lxml 6.2, pyhanko 0.38, PyQt6 6.12.
+## What's new in 3.4.0
+- **New name: ZimbraViewer is now PostaReader.** The program has long read mail from Zimbra, Carbonio, Gmail, Outlook, Thunderbird and Apple: now the name says so. Indexes, preferences and the Trusted List cache of earlier versions are picked up automatically, with no re-indexing; on Linux the menu install replaces the previous one.
+- **Updated components**: packages built with **Python 3.15** and the latest libraries (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
+- On macOS and Linux, no more light line under the tabs or light scroll-bar edges with a light system theme.
+- Signature engine: **P7MReader 3.3.0**, the latest available (validation under Art. 32 eIDAS, ETSI outcome, signed ETSI TS 119 102-2 report).
 
 > This is a technical validation: PostaReader is not a qualified validation service (Art. 33 eIDAS), which only a qualified trust service provider can offer.
 
-Earlier: 3.2.2 P7MReader 3.2.1 signature engine (authentic Trusted List checked against the EU LOTL, certifier status at signing time, eIDAS qualification); 3.2.1 calendar, contacts, tasks, chats, notes and files, Carbonio and accessibility; 3.2 macOS and Linux builds. Full list in the CHANGELOG at the top of the source and in the [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
+Earlier: 3.3.0 P7MReader 3.3.0 signature engine (Art. 32 eIDAS validation, ETSI outcome and qualification, signed validation report); 3.2.2 P7MReader 3.2.1 signature engine (authentic Trusted List checked against the EU LOTL, certifier status at signing time, eIDAS qualification); 3.2.1 calendar, contacts, tasks, chats, notes and files, Carbonio and accessibility; 3.2 macOS and Linux builds. Up to 3.3.0 the program was called ZimbraViewer. Full list in the CHANGELOG at the top of the source and in the [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
 
 ## Features
 
@@ -125,7 +123,7 @@ On distributions that forbid user namespaces to non-installed programs (e.g. Ubu
 ## Requirements (running from source)
 
 - **Windows 10/11**, **macOS 12+** or **Linux** with a graphical desktop (X11 or Wayland)
-- **Python 3.12+** (tested with 3.13 and 3.14)
+- **Python 3.12+** (tested with 3.13, 3.14 and 3.15)
 
 | Package | Purpose | Required |
 |---|---|---|
