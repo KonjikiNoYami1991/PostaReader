@@ -158,8 +158,8 @@ Ready-made builds are on the **Releases** page (or in the *Artifacts* of the **B
 | System | File | How to start |
 |---|---|---|
 | **Windows 10/11** (x64) | `PostaReader-<ver>-windows-x64.exe` | double-click |
-| **macOS 12+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | open the `.dmg`, drag the app to *Applications* |
-| **macOS 12+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | same as above |
+| **macOS 14+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | open the `.dmg`, drag the app to *Applications* |
+| **macOS 14+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | same as above |
 | **Linux** x86_64 (Debian 12+, Ubuntu 22.04+, Fedora 36+, Arch, Manjaro, openSUSE…) | `PostaReader-<ver>-x86_64.AppImage` | `chmod +x`, then double-click |
 | **Linux** x86_64, menu install | `PostaReader-<ver>-linux-x86_64.tar.gz` | extract and run `./installa-linux.sh` |
 
@@ -186,7 +186,7 @@ On distributions that forbid user namespaces to non-installed programs (e.g. Ubu
 
 ## Requirements (running from source)
 
-- **Windows 10/11**, **macOS 12+** or **Linux** with a graphical desktop (X11 or Wayland)
+- **Windows 10/11**, **macOS 14+** or **Linux** with a graphical desktop (X11 or Wayland)
 - **Python 3.12+** (tested with 3.13, 3.14 and 3.15)
 
 | Package | Purpose | Required |

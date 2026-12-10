@@ -156,8 +156,8 @@ Le versioni pronte si scaricano dalla pagina **Releases** (oppure dagli *Artifac
 | Sistema | File | Come si avvia |
 |---|---|---|
 | **Windows 10/11** (x64) | `PostaReader-<ver>-windows-x64.exe` | doppio clic |
-| **macOS 12+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | apri il `.dmg` e trascina l'app in *Applicazioni* |
-| **macOS 12+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | come sopra |
+| **macOS 14+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | apri il `.dmg` e trascina l'app in *Applicazioni* |
+| **macOS 14+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | come sopra |
 | **Linux** x86_64 (Debian 12+, Ubuntu 22.04+, Fedora 36+, Arch, Manjaro, openSUSE…) | `PostaReader-<ver>-x86_64.AppImage` | `chmod +x` e doppio clic |
 | **Linux** x86_64, installazione nel menu | `PostaReader-<ver>-linux-x86_64.tar.gz` | estrai ed esegui `./installa-linux.sh` |
 
@@ -184,7 +184,7 @@ Sulle distribuzioni che vietano i namespace utente ai programmi non installati (
 
 ## Requisiti (avvio da sorgente)
 
-- **Windows 10/11**, **macOS 12+** o **Linux** con desktop grafico (X11 o Wayland)
+- **Windows 10/11**, **macOS 14+** o **Linux** con desktop grafico (X11 o Wayland)
 - **Python 3.12+** (testato con 3.13, 3.14 e 3.15)
 
 | Pacchetto | Uso | Obbligatorio |

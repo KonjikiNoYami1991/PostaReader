@@ -116,7 +116,7 @@ if IS_MAC:
             "CFBundleDisplayName": "PostaReader",
             "CFBundleShortVersionString": VERSIONE,
             "CFBundleVersion": VERSIONE,
-            "LSMinimumSystemVersion": "12.0",
+            "LSMinimumSystemVersion": "14.0",
             "NSHighResolutionCapable": True,
             "NSRequiresAquaSystemAppearance": False,
             "LSApplicationCategoryType": "public.app-category.productivity",
