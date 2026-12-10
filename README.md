@@ -63,6 +63,8 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
   - [Interfaccia](#interfaccia)
   - [Accessibilità (WCAG 2.2 AA / EN 301 549)](#accessibilità-wcag-22-aa--en-301-549)
 - [Download e installazione](#download-e-installazione)
+  - [Windows: installazione automatica e parametri](#windows-installazione-automatica-e-parametri)
+  - [Scaricare sempre l'ultima versione](#scaricare-sempre-lultima-versione)
 - [Requisiti (avvio da sorgente)](#requisiti-avvio-da-sorgente)
 - [Avvio da sorgente](#avvio-da-sorgente)
 - [Compilare l'eseguibile](#compilare-leseguibile)
@@ -155,7 +157,9 @@ Le versioni pronte si scaricano dalla pagina **Releases** (oppure dagli *Artifac
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| **Windows 10/11** (x64) | `PostaReader-<ver>-windows-x64.exe` | doppio clic |
+| **Windows 10/11** (x64), installer *(consigliato)* | `PostaReader-<ver>-windows-x64-setup.exe` | doppio clic; si installa per il solo utente senza diritti di amministratore (o per tutti gli utenti) |
+| **Windows 10/11** (x64), MSI per distribuzione aziendale | `PostaReader-<ver>-windows-x64.msi` | doppio clic o `msiexec` (GPO, Intune, NinjaOne…) |
+| **Windows 10/11** (x64), portable | `PostaReader-<ver>-windows-x64.exe` | doppio clic, niente installazione (avvio più lento: si scompatta a ogni apertura) |
 | **macOS 14+** Apple Silicon (M1…M4) | `PostaReader-<ver>-macOS-arm64.dmg` | apri il `.dmg` e trascina l'app in *Applicazioni* |
 | **macOS 14+** Intel | `PostaReader-<ver>-macOS-x86_64.dmg` | come sopra |
 | **Linux** x86_64 (Debian 12+, Ubuntu 22.04+, Fedora 36+, Arch, Manjaro, openSUSE…) | `PostaReader-<ver>-x86_64.AppImage` | `chmod +x` e doppio clic |
@@ -181,6 +185,80 @@ chmod +x PostaReader-*-x86_64.AppImage
 
 Se il sistema non ha FUSE l'AppImage si avvia comunque con `--appimage-extract-and-run`, oppure usa il `.tar.gz`. Il `.tar.gz` si installa per il solo utente (in `~/.local/opt/postareader`, con voce nel menu e comando `postareader`) e si rimuove con `./installa-linux.sh --rimuovi`.
 Sulle distribuzioni che vietano i namespace utente ai programmi non installati (es. Ubuntu 23.10+ con AppArmor) la sandbox di Chromium dell'anteprima viene disattivata automaticamente; le anteprime restano comunque senza JavaScript e con link non navigabili.
+
+**Windows** – i pacchetti non sono firmati con un certificato di code signing, quindi SmartScreen può mostrare *"Windows ha protetto il PC"*: premi **Ulteriori informazioni → Esegui comunque**. Installer e MSI usano la stessa cartella di programma: installa l'uno *o* l'altro, non entrambi.
+
+### Windows: installazione automatica e parametri
+
+**Installer** (`-setup.exe`, Inno Setup):
+
+```powershell
+.\PostaReader-<ver>-windows-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER
+```
+
+| Parametro | Effetto |
+|---|---|
+| `/VERYSILENT` (`/SILENT` mostra solo l'avanzamento) | nessuna finestra |
+| `/SUPPRESSMSGBOXES` `/NORESTART` | nessun messaggio, nessun riavvio |
+| `/CURRENTUSER` *(predefinito)* | solo per l'utente, in `%LOCALAPPDATA%\Programs\PostaReader`, senza amministratore |
+| `/ALLUSERS` | per tutti gli utenti, in `C:\Program Files\PostaReader` (serve l'amministratore) |
+| `/DIR="C:\percorso"` | cartella di installazione |
+| `/TASKS="desktopicon"` | icona sul desktop |
+| `/NOICONS` | nessuna voce nel menu Start |
+| `/LANG=it` · `/LANG=en` | lingua dell'installazione |
+| `/LOG="C:\percorso\setup.log"` | registro dell'installazione |
+| `/CLOSEAPPLICATIONS` · `/NOCLOSEAPPLICATIONS` | chiude (predefinito) o no PostaReader se è aperto |
+
+Disinstallazione silenziosa: `"%LOCALAPPDATA%\Programs\PostaReader\unins000.exe" /VERYSILENT` (o `C:\Program Files\PostaReader\unins000.exe` se installato per tutti). Un nuovo `-setup.exe` aggiorna l'installazione esistente.
+
+**MSI** (WiX):
+
+```powershell
+msiexec /i PostaReader-<ver>-windows-x64.msi /qn /norestart
+```
+
+| Parametro | Effetto |
+|---|---|
+| `/qn` (`/qb` mostra solo l'avanzamento) | nessuna finestra |
+| *(predefinito)* | per tutti gli utenti, in `C:\Program Files\PostaReader` (serve l'amministratore) |
+| `MSIINSTALLPERUSER=1` | solo per l'utente, in `%LOCALAPPDATA%\Programs\PostaReader`, senza amministratore |
+| `INSTALLFOLDER="C:\percorso"` | cartella di installazione |
+| `DESKTOPSHORTCUT=1` | icona sul desktop |
+| `/l*v "C:\percorso\msi.log"` | registro dettagliato |
+
+Disinstallazione: `msiexec /x PostaReader-<ver>-windows-x64.msi /qn`. L'MSI di una versione nuova sostituisce da solo la precedente (*major upgrade*, stesso UpgradeCode); il codice di uscita `3010` vuol dire "riuscito, serve un riavvio".
+
+### Scaricare sempre l'ultima versione
+
+Ogni release (dalla 3.5.0) ha anche **`latest.json`**, sempre con lo stesso nome, quindi l'indirizzo non cambia mai:
+
+```
+https://github.com/KonjikiNoYami1991/PostaReader/releases/latest/download/latest.json
+```
+
+Contiene versione, data e, per ogni pacchetto, nome del file, indirizzo diretto, dimensione e **SHA-256**:
+
+```json
+{
+  "nome": "PostaReader",
+  "versione": "3.5.0",
+  "tag": "v3.5.0",
+  "pubblicata": "2026-12-11T10:00:00Z",
+  "pagina": "https://github.com/KonjikiNoYami1991/PostaReader/releases/tag/v3.5.0",
+  "pacchetti": {
+    "windows-msi": {
+      "file": "PostaReader-3.5.0-windows-x64.msi",
+      "sistema": "windows",
+      "descrizione": "Pacchetto MSI Windows",
+      "url": "https://github.com/KonjikiNoYami1991/PostaReader/releases/download/v3.5.0/PostaReader-3.5.0-windows-x64.msi",
+      "dimensione": 200000000,
+      "sha256": "…"
+    }
+  }
+}
+```
+
+Chiavi dei pacchetti: `windows-setup`, `windows-msi`, `windows-portable`, `macos-arm64`, `macos-x86_64`, `linux-appimage`, `linux-tar`. Uno script (PowerShell, Bash…) legge `latest.json`, confronta `versione` con quella installata, scarica `url` e controlla `sha256` prima di installare. È un download normale da github.com, quindi non conta nel limite di 60 richieste l'ora dell'API di GitHub. In alternativa c'è l'API: `https://api.github.com/repos/KonjikiNoYami1991/PostaReader/releases/latest` (campo `assets[].browser_download_url`, e `assets[].digest` con lo SHA-256).
 
 ## Requisiti (avvio da sorgente)
 
@@ -241,6 +319,18 @@ build_postareader.bat onedir
 ```
 
 Il primo crea un singolo `dist\PostaReader.exe`; `onedir` crea una cartella (avvio più veloce). L'icona `PostaReader.ico` viene generata al primo avvio del `.py` se manca.
+
+Installer e MSI si creano dalla build `onedir` (cartella `dist\PostaReader`), con [Inno Setup](https://jrsoftware.org/isinfo.php) e [WiX Toolset 5](https://wixtoolset.org/):
+
+```powershell
+ISCC /DVersione=<ver> /DSorgente=$PWD\dist\PostaReader packaging\PostaReader.iss
+```
+
+```powershell
+dotnet tool install -g wix --version 5.0.2; wix extension add -g WixToolset.UI.wixext/5.0.2
+python packaging\licenza_rtf.py LICENSE dist\licenza.rtf
+wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.wixext -d Versione=<ver> -d Radice=$PWD -bindpath Sorgente=$PWD\dist\PostaReader -o dist\PostaReader-<ver>-windows-x64.msi
+```
 
 ## Dove salva i dati
 
