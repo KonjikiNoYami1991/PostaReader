@@ -55,7 +55,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.0](#whats-new-in-340)
+- [What's new in 3.4.1](#whats-new-in-341)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
@@ -73,7 +73,10 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Where data is stored](#where-data-is-stored)
 - [License](#license)
 
-## What's new in 3.4.0
+## What's new in 3.4.1
+- **Fix for macOS and Linux**: messages, calendars and other files with `\` in their name (or in a folder name) now open. The `\` used to be taken for a path separator, as on Windows. If an index built with 3.4.0 contains such files, rebuild it with *Ricostruisci l'indice* (Rebuild index).
+
+In 3.4.0:
 - **New name: ZimbraViewer is now PostaReader.** The program has long read mail from Zimbra, Carbonio, Gmail, Outlook, Thunderbird and Apple: now the name says so. Indexes, preferences and the Trusted List cache of earlier versions are picked up automatically, with no re-indexing; on Linux the menu install replaces the previous one.
 - **Updated components**: packages built with **Python 3.15** and the latest libraries (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
 - On macOS and Linux, no more light line under the tabs or light scroll-bar edges with a light system theme.

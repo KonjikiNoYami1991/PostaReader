@@ -4,7 +4,7 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
-3.4.1 (non ancora pubblicata)
+3.4.1 (2026-12-10)
   Corretto: su macOS e Linux le mail, i calendari e gli altri file con "\" nel nome (o in quello di una cartella)
             risultavano introvabili dopo l'indicizzazione: il "\" veniva preso per un separatore di percorso, come
             su Windows. Ora si converte solo il separatore del sistema in uso; anche gli indici con percorsi assoluti
@@ -391,7 +391,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.0"
+VERSIONE_APP = "3.4.1"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"

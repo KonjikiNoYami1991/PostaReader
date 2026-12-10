@@ -53,7 +53,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.0](#novità-della-340)
+- [Novità della 3.4.1](#novità-della-341)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
@@ -71,7 +71,10 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Dove salva i dati](#dove-salva-i-dati)
 - [Licenza](#licenza)
 
-## Novità della 3.4.0
+## Novità della 3.4.1
+- **Correzione per macOS e Linux**: le mail, i calendari e gli altri file con `\` nel nome (o nel nome di una cartella) ora si aprono. Prima il `\` veniva preso per un separatore di percorso, come su Windows. Se un indice creato con la 3.4.0 contiene file così, ricostruiscilo con *Ricostruisci l'indice*.
+
+Nella 3.4.0:
 - **Nuovo nome: ZimbraViewer ora si chiama PostaReader.** Il programma legge da tempo la posta di Zimbra, Carbonio, Gmail, Outlook, Thunderbird e Apple: il nome ora lo dice. Gli indici, le preferenze e la cache della Trusted List delle versioni precedenti vengono ripresi da soli, senza reindicizzare; su Linux l'installazione nel menu sostituisce quella precedente.
 - **Componenti aggiornati**: pacchetti compilati con **Python 3.15** e le librerie più recenti (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
 - Su macOS e Linux sparite la riga chiara sotto le schede e i bordi chiari delle barre di scorrimento con il tema di sistema chiaro.
