@@ -27,6 +27,7 @@ parte in inglese).
 | `PostaReader.spec`, `version_info.txt` | PyInstaller; versione Windows (`ProductName` = `PostaReader`, senza versione) |
 | `packaging/` | Inno Setup (`.iss`), WiX (`.wxs`), AppImage, `genera_latest_json.py`, `genera_indice_readme.py` |
 | `.github/workflows/build.yml` | build Windows / macOS arm64 e x86_64 / Linux; con `release` crea tag e Release |
+| `.github/workflows/prove.yml` | esegue `tests/esegui_tutti.py` su Linux, Windows e macOS a ogni push su `main` che tocca il programma o le prove |
 | `.github/workflows/note_release.yml` | ripubblica le note di una release da `docs/release/<tag>.md` |
 | `docs/release/vX.Y.Z.md` | note di ogni release (italiano + inglese) |
 | `tests/` | prove automatiche (vedi sotto) e `tests/strumenti/` (archivio demo, screenshot del README) |
@@ -72,6 +73,9 @@ lxml olefile certifi tzdata`). Girano senza finestre (`QT_QPA_PLATFORM=offscreen
 `--no-sandbox` per Chromium), creano i dati in cartelle temporanee cancellate all'uscita e non usano la rete
 (tranne il server HTTP locale della prova sui contenuti esterni). Ogni prova stampa `OK`/`ERR` per controllo ed esce
 con 0 o 1. `QApplication` va creata con `sys.argv[:1]`, non con una lista vuota: QtWebEngine altrimenti si interrompe.
+
+Su GitHub le stesse prove girano col workflow **Prove** (Linux, Windows, macOS); prima di chiedere una build di
+rilascio controllare che l'ultima esecuzione su `main` sia verde.
 
 Screenshot del README (dati inventati):
 
