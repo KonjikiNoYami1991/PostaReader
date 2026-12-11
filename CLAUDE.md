@@ -82,4 +82,9 @@ Screenshot del README (dati inventati):
 ```bash
 python tests/strumenti/crea_archivio_demo.py /tmp/demo
 QT_QPA_PLATFORM=offscreen python tests/strumenti/screenshot_readme.py /tmp/demo /tmp/png
+QT_QPA_PLATFORM=offscreen python tests/strumenti/social_preview.py /tmp/png/mail.png docs/social-preview.png
 ```
+
+`home.png`, `mail.png` e `calendario.png` vanno in `docs/screenshot.png`, `docs/screenshot-posta.png`,
+`docs/screenshot-calendario.png`. La social preview va caricata anche a mano su GitHub (Settings → General →
+Social preview): non c'è un'API per farlo.
