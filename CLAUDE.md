@@ -1,0 +1,81 @@
+# CLAUDE.md — note per le sessioni di sviluppo
+
+PostaReader (ex ZimbraViewer): lettore di posta archiviata (export Zimbra/Carbonio .tgz/.zip, .eml, .msg, .pst/.ost,
+.mbox) con calendario, contatti, verifica delle firme digitali (CAdES/PAdES/XAdES, Trusted List AgID e LOTL UE) ed
+esportazione in PDF. Interfaccia e documentazione in **italiano** (README.en.md e le note di rilascio hanno anche la
+parte in inglese).
+
+## Regole del progetto
+
+- **Si lavora direttamente su `main`**: commit e push su `main`, niente branch di sviluppo né pull request se non
+  richieste esplicitamente.
+- **Nessun dato personale** della persona titolare del repository nei file, nei commit, nelle note di rilascio, negli
+  screenshot o nei dati di prova (niente nome, cognome, email). Dati di esempio solo inventati, con domini `.example`.
+- Nessun identificativo di modello AI in commit, file o note.
+- **Niente winget** (né manifest né istruzioni): scelta della titolare.
+- Firma del codice: la domanda a SignPath Foundation è stata respinta (dicembre 2026, progetto ancora poco
+  conosciuto; si può ripresentare più avanti). Oggi i pacchetti **non sono firmati**: il README lo dice nella sezione
+  «Code signing policy» e spiega come verificare lo SHA-256. Non citare SignPath nei file finché non è approvato.
+- Le build di rilascio le avvia la titolare dal sito di GitHub (vedi sotto); il workflow «Note della release» si può
+  avviare dalla sessione per ripubblicare le note.
+
+## Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `PostaReader.py` | tutto il programma (PyQt6 + QtWebEngine), con `VERSIONE_APP` e `CHANGELOG` in testa |
+| `PostaReader.spec`, `version_info.txt` | PyInstaller; versione Windows (`ProductName` = `PostaReader`, senza versione) |
+| `packaging/` | Inno Setup (`.iss`), WiX (`.wxs`), AppImage, `genera_latest_json.py`, `genera_indice_readme.py` |
+| `.github/workflows/build.yml` | build Windows / macOS arm64 e x86_64 / Linux; con `release` crea tag e Release |
+| `.github/workflows/note_release.yml` | ripubblica le note di una release da `docs/release/<tag>.md` |
+| `docs/release/vX.Y.Z.md` | note di ogni release (italiano + inglese) |
+| `tests/` | prove automatiche (vedi sotto) e `tests/strumenti/` (archivio demo, screenshot del README) |
+| `PRIVACY.md` | uso della rete e dati salvati in locale: va tenuto allineato al codice |
+
+## Scelte tecniche da non perdere
+
+- **Contenuti esterni delle mail bloccati di default** (privacy, pixel di tracciamento): `FiltroContenutiEsterni`
+  (`QWebEngineUrlRequestInterceptor`) blocca http/https finché l'utente non sceglie «Mostra in questa mail» o
+  «Mostra sempre» (`QSettings` `privacy/contenuti_esterni`); `file://` e navigazioni remote (meta refresh) sempre
+  bloccati; JavaScript spento nell'anteprima. Anche l'export PDF rispetta la scelta.
+- Le uniche connessioni automatiche sono Trusted List AgID e LOTL UE all'avvio e OCSP/CRL/AIA durante la verifica
+  delle firme (disattivabile con le impostazioni del P7MReader, `"revoca": false`). Nessuna telemetria.
+- **WiX 5.0.2**, non 6/7 (WiX 6+ chiede la «Open Source Maintenance Fee»). MSI solo per-machine.
+- **macOS 14 minimo** (le wheel di PyQt6 non supportano versioni precedenti).
+- Python 3.15 nelle build.
+- `latest.json` (sempre allo stesso indirizzo, `releases/latest/download/latest.json`) contiene versione, URL e
+  SHA-256 dei pacchetti, per gli strumenti di aggiornamento automatico (RMM, script): il programma non lo legge.
+
+## Rilasciare una nuova versione
+
+1. `PostaReader.py`: `VERSIONE_APP` e voce in testa al `CHANGELOG`; `PostaReader.spec` (`VERSIONE`);
+   `version_info.txt` (filevers/prodvers e stringhe).
+2. `docs/release/vX.Y.Z.md` (italiano, tabella dei pacchetti, sezione inglese).
+3. README.md e README.en.md: sezione «Novità della X.Y.Z» / «What's new in X.Y.Z»; poi
+   `python packaging/genera_indice_readme.py` e `python packaging/genera_indice_readme.py --controlla`.
+4. Prove: `python tests/esegui_tutti.py` (devono passare tutte).
+5. Commit e push su `main`. La titolare avvia **Actions → Build → Run workflow** con `release` = `vX.Y.Z`.
+6. A build finita: controllare che la Release abbia gli 8 allegati (setup, msi, exe portable, 2 dmg, AppImage,
+   tar.gz, latest.json), che le note coincidano col file e che gli SHA-256 di `latest.json` corrispondano ai pacchetti.
+7. Nelle note delle release precedenti si aggiunge il rimando alla nuova versione e si ripubblicano con
+   **Note della release** (input `tag`), una per tag.
+
+## Prove
+
+```bash
+python tests/esegui_tutti.py            # tutte
+python tests/esegui_tutti.py firme      # solo quelle col nome che contiene «firme»
+```
+
+Servono le dipendenze del programma (`PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography
+lxml olefile certifi tzdata`). Girano senza finestre (`QT_QPA_PLATFORM=offscreen`; come root su Linux si aggiunge
+`--no-sandbox` per Chromium), creano i dati in cartelle temporanee cancellate all'uscita e non usano la rete
+(tranne il server HTTP locale della prova sui contenuti esterni). Ogni prova stampa `OK`/`ERR` per controllo ed esce
+con 0 o 1. `QApplication` va creata con `sys.argv[:1]`, non con una lista vuota: QtWebEngine altrimenti si interrompe.
+
+Screenshot del README (dati inventati):
+
+```bash
+python tests/strumenti/crea_archivio_demo.py /tmp/demo
+QT_QPA_PLATFORM=offscreen python tests/strumenti/screenshot_readme.py /tmp/demo /tmp/png
+```
