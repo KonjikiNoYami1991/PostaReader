@@ -10,6 +10,7 @@
   <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/KonjikiNoYami1991/PostaReader?style=flat-square&color=2f81f7"></a>
   <a href="https://github.com/KonjikiNoYami1991/PostaReader/releases"><img alt="Download" src="https://img.shields.io/github/downloads/KonjikiNoYami1991/PostaReader/total?style=flat-square&color=3fb950"></a>
   <a href="https://github.com/KonjikiNoYami1991/PostaReader/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/KonjikiNoYami1991/PostaReader/build.yml?style=flat-square"></a>
+  <a href="https://github.com/KonjikiNoYami1991/PostaReader/actions/workflows/prove.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/KonjikiNoYami1991/PostaReader/prove.yml?branch=main&label=tests&style=flat-square"></a>
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square"></a>
   <img alt="Windows · macOS · Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-8250df?style=flat-square">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
