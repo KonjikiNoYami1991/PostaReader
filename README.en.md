@@ -55,7 +55,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.3](#whats-new-in-343)
+- [What's new in 3.4.4](#whats-new-in-344)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
@@ -73,9 +73,16 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
   - [macOS and Linux](#macos-and-linux)
   - [Windows](#windows)
 - [Where data is stored](#where-data-is-stored)
+- [Privacy](#privacy)
+- [Code signing policy](#code-signing-policy)
 - [License](#license)
 
-## What's new in 3.4.3
+## What's new in 3.4.4
+- **Privacy: remote content blocked.** Remote images, styles and fonts in emails (including newsletter *tracking pixels*, which tell the sender when you open the email) are no longer downloaded automatically. A bar above the preview says how many items were blocked and lets you choose: **Show in this email** (*Mostra in questa mail*) or **Always show** (*Mostra sempre*), which you can undo from the same bar (*Blocca di nuovo*). The choice also applies to *Print as PDF* and *Export PDF + attachments*. Images embedded in the email are always shown; local files and network paths referenced by emails are always blocked.
+- **JavaScript is now really disabled in the preview** (it was only disabled in PDF export).
+- New [privacy policy](PRIVACY.md) and [code signing policy](#code-signing-policy).
+
+In 3.4.3:
 - **Windows installer and MSI**: besides the portable exe there is an **installer** (`-setup.exe`: current user without admin rights, or all users) and an **MSI package** for managed deployment (GPO, Intune, NinjaOne…). Both start faster than the portable exe and support unattended installs: see [the parameters](#windows-unattended-install-and-parameters).
 - **Always the latest version**: every release carries [`latest.json`](#always-download-the-latest-version) at a fixed address, with version, links and SHA-256 of the packages, for update scripts.
 - **Carbonio .zip exports**: a folder exported from the Carbonio 26.9+ webmail (*Export Archive*, .zip or .tgz) opens as is; loose messages go into a folder named after the file instead of "Root".
@@ -194,7 +201,7 @@ chmod +x PostaReader-*-x86_64.AppImage
 Without FUSE the AppImage still starts with `--appimage-extract-and-run`, or use the `.tar.gz`. The `.tar.gz` installs for the current user only (`~/.local/opt/postareader`, with a menu entry and the `postareader` command); remove it with `./installa-linux.sh --rimuovi`.
 On distributions that forbid user namespaces to non-installed programs (e.g. Ubuntu 23.10+ with AppArmor) the Chromium sandbox of the preview is disabled automatically; previews still run with JavaScript off and non-navigable links.
 
-**Windows** – packages are not signed with a code-signing certificate, so SmartScreen may show *"Windows protected your PC"*: click **More info → Run anyway**. The installer and the MSI use the same program folder: install one *or* the other, not both.
+**Windows** – packages are not signed with a code-signing certificate yet (see the [code signing policy](#code-signing-policy)), so SmartScreen may show *"Windows protected your PC"*: click **More info → Run anyway**. The installer and the MSI use the same program folder: install one *or* the other, not both.
 
 ### Windows: unattended install and parameters
 
@@ -326,6 +333,23 @@ wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.
 | Signature settings | read (never written) from `P7MReader/impostazioni.json` in `%APPDATA%` (Windows), `~/Library/Application Support` (macOS) or `~/.config` (Linux), if present |
 | UI preferences | QSettings: registry (Windows), `~/Library/Preferences` (macOS), `~/.config/PostaReader` (Linux) |
 | Attachments opened on the fly | temp folder, cleaned up on exit |
+
+## Privacy
+
+PostaReader has no telemetry and sends no emails, documents or usage data to anyone. It goes online only for the Trusted Lists (AgID and EU) and for the revocation status of the signatures you verify; remote email content is loaded only if you ask for it. Details in the [privacy policy](PRIVACY.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+Windows packages (installer, MSI and portable exe) will be signed with the SignPath Foundation certificate as soon as the project's application is accepted; until then they remain unsigned. Every signed package is built by GitHub Actions from this repository, with no manual steps.
+
+| Role | Who |
+|---|---|
+| Authors and reviewers (committers) | [repository members](https://github.com/KonjikiNoYami1991/PostaReader/graphs/contributors) |
+| Approvers (every signed release is approved manually) | [repository owner](https://github.com/KonjikiNoYami1991) |
+
+Changes proposed by others (pull requests) are reviewed before they are merged. Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, except as described in the [privacy policy](PRIVACY.md).
 
 ## License
 

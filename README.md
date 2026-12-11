@@ -53,7 +53,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.3](#novità-della-343)
+- [Novità della 3.4.4](#novità-della-344)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
@@ -71,9 +71,16 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
   - [macOS e Linux](#macos-e-linux)
   - [Windows](#windows)
 - [Dove salva i dati](#dove-salva-i-dati)
+- [Privacy](#privacy)
+- [Code signing policy](#code-signing-policy)
 - [Licenza](#licenza)
 
-## Novità della 3.4.3
+## Novità della 3.4.4
+- **Privacy: contenuti esterni bloccati.** Immagini, stili e font remoti delle mail (compresi i *pixel spia* delle newsletter, che avvisano il mittente quando apri la mail) non si scaricano più da soli. Una barra sopra l'anteprima dice quanti ne ho bloccati e lascia scegliere: **Mostra in questa mail** oppure **Mostra sempre** (da lì si torna anche indietro con *Blocca di nuovo*). La scelta vale anche per *Stampa come PDF* ed *Esporta PDF + allegati*. Le immagini incorporate nella mail si vedono sempre; file locali e percorsi di rete richiamati dalle mail restano sempre bloccati.
+- **JavaScript disattivato davvero nell'anteprima** (prima lo era solo nell'esportazione in PDF).
+- Nuova [informativa privacy](PRIVACY.md) e [code signing policy](#code-signing-policy).
+
+Nella 3.4.3:
 - **Installer e MSI per Windows**: oltre all'exe portable ci sono un **installer** (`-setup.exe`: per il solo utente senza diritti di amministratore, o per tutti) e un **pacchetto MSI** per la distribuzione aziendale (GPO, Intune, NinjaOne…). Entrambi si avviano più in fretta del portable e si installano anche in modo silenzioso: vedi [i parametri](#windows-installazione-automatica-e-parametri).
 - **Sempre l'ultima versione**: ogni release ha [`latest.json`](#scaricare-sempre-lultima-versione) a un indirizzo fisso, con versione, link e SHA-256 dei pacchetti, per gli script di aggiornamento.
 - **Export .zip di Carbonio**: la cartella esportata dalla webmail di Carbonio 26.9+ (*Esporta archivio*, .zip o .tgz) si apre così com'è; le mail sciolte finiscono in una cartella con il nome del file invece che in "Root".
@@ -192,7 +199,7 @@ chmod +x PostaReader-*-x86_64.AppImage
 Se il sistema non ha FUSE l'AppImage si avvia comunque con `--appimage-extract-and-run`, oppure usa il `.tar.gz`. Il `.tar.gz` si installa per il solo utente (in `~/.local/opt/postareader`, con voce nel menu e comando `postareader`) e si rimuove con `./installa-linux.sh --rimuovi`.
 Sulle distribuzioni che vietano i namespace utente ai programmi non installati (es. Ubuntu 23.10+ con AppArmor) la sandbox di Chromium dell'anteprima viene disattivata automaticamente; le anteprime restano comunque senza JavaScript e con link non navigabili.
 
-**Windows** – i pacchetti non sono firmati con un certificato di code signing, quindi SmartScreen può mostrare *"Windows ha protetto il PC"*: premi **Ulteriori informazioni → Esegui comunque**. Installer e MSI usano la stessa cartella di programma: installa l'uno *o* l'altro, non entrambi.
+**Windows** – i pacchetti non sono ancora firmati con un certificato di code signing (vedi la [code signing policy](#code-signing-policy)), quindi SmartScreen può mostrare *"Windows ha protetto il PC"*: premi **Ulteriori informazioni → Esegui comunque**. Installer e MSI usano la stessa cartella di programma: installa l'uno *o* l'altro, non entrambi.
 
 ### Windows: installazione automatica e parametri
 
@@ -346,6 +353,23 @@ wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.
 | Impostazioni firme | lette (senza modificarle) da `P7MReader/impostazioni.json` in `%APPDATA%` (Windows), `~/Library/Application Support` (macOS) o `~/.config` (Linux), se presente |
 | Preferenze dell'interfaccia | QSettings: registro (Windows), `~/Library/Preferences` (macOS), `~/.config/PostaReader` (Linux) |
 | Allegati aperti al volo | cartella temporanea, ripulita all'uscita |
+
+## Privacy
+
+PostaReader non ha telemetria e non invia a nessuno mail, documenti o dati d'uso. Si collega alla rete solo per le Trusted List (AgID e UE) e per la revoca dei certificati delle firme che verifichi; i contenuti esterni delle mail si caricano solo se lo chiedi. Dettagli nell'[informativa privacy](PRIVACY.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+I pacchetti Windows (installer, MSI ed exe portable) saranno firmati con il certificato di SignPath Foundation non appena la richiesta del progetto sarà accettata: fino ad allora restano non firmati. Ogni pacchetto firmato è compilato da GitHub Actions a partire da questo repository, senza passaggi manuali.
+
+| Ruolo | Chi |
+|---|---|
+| Autori e revisori (committer) | [membri del repository](https://github.com/KonjikiNoYami1991/PostaReader/graphs/contributors) |
+| Approvatori (ogni release firmata va approvata a mano) | [titolare del repository](https://github.com/KonjikiNoYami1991) |
+
+Le modifiche proposte da altri (pull request) vengono riviste prima di entrare nel codice. Privacy: questo programma non trasferisce informazioni ad altri sistemi in rete se non su richiesta esplicita dell'utente o nei casi descritti nell'[informativa privacy](PRIVACY.md).
 
 ## Licenza
 

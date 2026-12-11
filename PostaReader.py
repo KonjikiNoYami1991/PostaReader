@@ -4,6 +4,16 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.4 (2026-12-11)
+  Privacy: le mail non scaricano più nulla da Internet da sole. Immagini, stili e font remoti (compresi i pixel
+            spia delle newsletter, che avvisano il mittente dell'apertura) sono bloccati; una barra sopra
+            l'anteprima dice quanti e lascia scegliere «Mostra in questa mail» o «Mostra sempre» (annullabile con
+            «Blocca di nuovo»). La scelta vale anche per «Stampa come PDF» ed «Esporta PDF + allegati». Restano
+            sempre bloccati file locali e percorsi di rete (file://, \\server) e la navigazione verso pagine
+            remote (meta refresh); le immagini incorporate (cid:) si vedono sempre.
+  Corretto: JavaScript è disattivato anche nell'anteprima delle mail (prima solo nell'esportazione PDF).
+  Nuovo: informativa privacy (PRIVACY.md) e code signing policy nel README; il nome prodotto nelle proprietà
+            dell'exe è «PostaReader» (senza numero di versione, che resta nel campo Versione).
 3.4.3 (2026-12-10)
   Nuovo: per Windows, oltre all'exe portable, un installer (-setup.exe, Inno Setup: per il solo utente senza
             diritti di amministratore o per tutti) e un pacchetto MSI per la distribuzione aziendale (GPO, Intune,
@@ -258,7 +268,8 @@ from PyQt6.QtGui import (QIcon, QPixmap, QDesktopServices, QShortcut, QKeySequen
                          QLinearGradient, QPalette)
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWebEngineWidgets import QWebEngineView
-from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
+from PyQt6.QtWebEngineCore import (QWebEnginePage, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
+                                   QWebEngineUrlRequestInfo)
 
 # ==========================================
 # PIATTAFORMA: WINDOWS, MACOS, LINUX
@@ -409,7 +420,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.3"
+VERSIONE_APP = "3.4.4"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
@@ -6653,9 +6664,10 @@ class MassPdfExporter(QObject):
     LIMITE_PERCORSO = 250      # Windows: 260 caratteri totali, con un po' di margine
     MAX_PROFONDITA_POSTACERT = 3
 
-    def __init__(self, elementi, dir_dest, parent=None):
+    def __init__(self, elementi, dir_dest, parent=None, consenti_esterni=None):
         super().__init__(parent)
         self.elementi = elementi            # [(email_id, percorso_eml, data_formattata), ...]
+        self.consenti_esterni = contenuti_esterni_sempre() if consenti_esterni is None else consenti_esterni
         self.dir_dest = dir_dest
         restante = max(40, self.LIMITE_PERCORSO - len(os.path.abspath(dir_dest)) - 2)
         self.max_cartella = max(40, min(90, restante * 2 // 5))     # include il prefisso data/ora (19 caratteri)
@@ -6692,6 +6704,9 @@ class MassPdfExporter(QObject):
             self.page.deleteLater()
         self.page = QWebEnginePage(self)
         self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, False)
+        self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        self._filtro = FiltroContenutiEsterni(self.page, self.consenti_esterni)   # stessa scelta dell'anteprima
+        self.page.setUrlRequestInterceptor(self._filtro)
         self.page.loadFinished.connect(self._caricamento_finito)
         self.page.pdfPrintingFinished.connect(self._pdf_finito)
 
@@ -7220,6 +7235,43 @@ class PannelloAvanzamento(QObject):
         self.chip.deleteLater()
         self._aggiorna_visibilita_barra()
 
+def contenuti_esterni_sempre():
+    """Scelta dell'utente «Mostra sempre i contenuti esterni» (di base no: privacy)."""
+    return impostazioni().value("privacy/contenuti_esterni", False, type=bool)
+
+class FiltroContenutiEsterni(QWebEngineUrlRequestInterceptor):
+    """Privacy: una mail non scarica nulla da Internet (pixel di tracciamento, immagini, stili e font remoti,
+    iframe) finché l'utente non lo chiede. Restano bloccati sempre anche i file locali e i percorsi di rete
+    (file://, \\\\server: su Windows rivelerebbero le credenziali NTLM); le immagini incorporate (cid:) sono già data:."""
+    SCHEMI_SEMPRE = ("data", "blob", "qrc", "about")
+    SCHEMI_ESTERNI = ("http", "https")
+
+    def __init__(self, parent=None, consenti=False, avvisa=None):
+        super().__init__(parent)
+        self.consenti = consenti
+        self.avvisa = avvisa
+        self.bloccati = 0
+        self.esterni = 0
+
+    def interceptRequest(self, info):
+        schema = info.requestUrl().scheme().lower()
+        if info.resourceType() == QWebEngineUrlRequestInfo.ResourceType.ResourceTypeMainFrame:
+            if schema not in ("data", "file", "about", "qrc"):   # niente navigazione verso pagine remote (meta refresh...)
+                info.block(True)
+            return
+        if schema in self.SCHEMI_SEMPRE:
+            return
+        if schema not in self.SCHEMI_ESTERNI:          # file://, percorsi di rete, ftp...: sempre bloccati, senza chiedere
+            info.block(True)
+            return
+        if self.consenti:
+            self.esterni += 1
+        else:
+            self.bloccati += 1
+            info.block(True)
+        if self.avvisa is not None:
+            self.avvisa()
+
 class SafeWebEnginePage(QWebEnginePage):
     """Anteprima della mail: niente navigazione verso i link (si legge e basta)."""
     def acceptNavigationRequest(self, url, _type, isMainFrame):
@@ -7228,13 +7280,53 @@ class SafeWebEnginePage(QWebEnginePage):
         return super().acceptNavigationRequest(url, _type, isMainFrame)
 
 class CustomWebEngineView(QWebEngineView):
+    stato_esterni = pyqtSignal(int, int)     # (contenuti bloccati, contenuti esterni caricati)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setPage(SafeWebEnginePage(self))
+        self._timer_esterni = QTimer(self)
+        self._timer_esterni.setSingleShot(True)
+        self._timer_esterni.setInterval(200)
+        self._timer_esterni.timeout.connect(lambda: self.stato_esterni.emit(self.filtro.bloccati, self.filtro.esterni))
+        self.filtro = FiltroContenutiEsterni(self, avvisa=self._timer_esterni.start)
+        self.page().setUrlRequestInterceptor(self.filtro)
+        # le mail grandi passano da un file temporaneo: il permesso vale solo se l'utente consente (decide il filtro)
+        self.page().settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        self.page().settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, False)  # onerror=, javascript:...
+        self.loadFinished.connect(lambda _ok: self._timer_esterni.start())
+        self._ultimo = None
         self.page().setBackgroundColor(QColor("#FFFFFF"))   # l'area di lettura resta chiara anche con il tema scuro
         self.setAcceptDrops(False)       # i file trascinati li gestisce la finestra principale, non l'anteprima
         self.setAccessibleName("Anteprima")
         self.setZoomFactor(ACCESSIBILITA["scala"])
+
+    def _prepara(self, consenti):
+        self.filtro.consenti = consenti
+        self.filtro.bloccati = self.filtro.esterni = 0
+        self._timer_esterni.stop()
+        self.stato_esterni.emit(0, 0)
+
+    def setHtml(self, html, baseUrl=QUrl()):
+        self._prepara(contenuti_esterni_sempre())
+        self._ultimo = ("html", html, baseUrl)
+        super().setHtml(html, baseUrl)
+
+    def load(self, url):
+        self._prepara(contenuti_esterni_sempre())
+        self._ultimo = ("url", url, None)
+        super().load(url)
+
+    def ricarica(self, consenti):
+        """Ricarica il contenuto attuale consentendo (o di nuovo bloccando) i contenuti esterni."""
+        if self._ultimo is None:
+            return
+        self._prepara(consenti)
+        tipo, valore, base = self._ultimo
+        if tipo == "html":
+            super().setHtml(valore, base)
+        else:
+            super().load(valore)
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
@@ -7557,6 +7649,55 @@ class OverlayRilascio(_Animato):
         p.setPen(QColor(C["testo"]))
         p.drawText(QRectF(r.left(), c.y() + 4, r.width(), 34), Qt.AlignmentFlag.AlignCenter, self.testo)
         p.end()
+
+class BarraContenutiEsterni(QFrame):
+    """Sopra l'anteprima: avvisa che i contenuti esterni sono bloccati e lascia scegliere se mostrarli."""
+    def __init__(self, vista, parent=None):
+        super().__init__(parent)
+        self.setObjectName("suggerimento")
+        self.vista = vista
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(12, 6, 6, 6)
+        ico = QLabel()
+        ico.setPixmap(icona("scudo", C["accento"], 16).pixmap(18, 18))
+        self.testo = QLabel()
+        self.testo.setWordWrap(True)
+        self.b_mostra = pulsante("Mostra in questa mail", "apri", "piccolo",
+                                 "Scarica da Internet immagini e contenuti esterni solo per questa mail")
+        self.b_sempre = pulsante("Mostra sempre", "spunta", "piccolo fantasma",
+                                 "Scarica sempre i contenuti esterni delle mail (puoi tornare indietro da qui)")
+        self.b_blocca = pulsante("Blocca di nuovo", "scudo", "piccolo fantasma",
+                                 "Torna a bloccare i contenuti esterni di tutte le mail")
+        self.b_mostra.clicked.connect(lambda: self.vista.ricarica(True))
+        self.b_sempre.clicked.connect(lambda: self._imposta_sempre(True))
+        self.b_blocca.clicked.connect(lambda: self._imposta_sempre(False))
+        lay.addWidget(ico, 0, Qt.AlignmentFlag.AlignVCenter)
+        lay.addWidget(self.testo, 1)
+        for b in (self.b_mostra, self.b_sempre, self.b_blocca):
+            lay.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
+        vista.stato_esterni.connect(self.aggiorna)
+        self.hide()
+
+    def _imposta_sempre(self, valore):
+        impostazioni().setValue("privacy/contenuti_esterni", valore)
+        self.vista.ricarica(valore)
+
+    def aggiorna(self, bloccati, esterni):
+        if bloccati:
+            self.testo.setText(f"Per la tua privacy ho bloccato {bloccati} "
+                               f"{'contenuto esterno' if bloccati == 1 else 'contenuti esterni'} (immagini, stili…): "
+                               "caricarli può far sapere al mittente che hai aperto la mail.")
+            visibili = (True, True, False)
+        elif esterni and contenuti_esterni_sempre():
+            self.testo.setText("Contenuti esterni caricati da Internet (hai scelto «Mostra sempre»).")
+            visibili = (False, False, True)
+        else:
+            self.hide()
+            return
+        for b, v in zip((self.b_mostra, self.b_sempre, self.b_blocca), visibili):
+            b.setVisible(v)
+        annuncia(self.testo, self.testo.text())
+        self.show()
 
 class Suggerimento(QFrame):
     """Riga di aiuto chiudibile; una volta chiusa non ricompare (si ricorda nelle impostazioni dell'utente)."""
@@ -7998,6 +8139,8 @@ class MailViewerTab(QWidget):
         self.preview_mail.page().pdfPrintingFinished.connect(self.pdf_completato)
         self.preview_mail.setHtml(html_avviso("Nessuna mail selezionata",
                                               "Scegli una mail dall'elenco per leggerla qui." if self.mode == "export" else "Caricamento…"))
+        self.barra_esterni = BarraContenutiEsterni(self.preview_mail)
+        preview_layout.addWidget(self.barra_esterni)
         preview_layout.addWidget(self.preview_mail, 1)
         preview_allegati_splitter.addWidget(preview_widget)
 
@@ -8595,7 +8738,8 @@ class MailViewerTab(QWidget):
         """Esporta la mail aperta in anteprima (cartella con PDF, allegati, dettagli) senza doverla spuntare."""
         if not self.current_eml_path or self._export_gia_in_corso():
             return
-        self._avvia_esportazione([(0, self.current_eml_path, self.current_data)])
+        self._avvia_esportazione([(0, self.current_eml_path, self.current_data)],
+                                 consenti_esterni=self.preview_mail.filtro.consenti)
 
     def _export_gia_in_corso(self):
         if not self._export_in_corso:
@@ -8606,7 +8750,7 @@ class MailViewerTab(QWidget):
             self.pannello_exp.mostra()
         return True
 
-    def _avvia_esportazione(self, elementi):
+    def _avvia_esportazione(self, elementi, consenti_esterni=None):
         dir_dest = QFileDialog.getExistingDirectory(self, "Dove esporto le mail? (creo una cartella per ciascuna)")
         if not dir_dest:
             return
@@ -8614,7 +8758,7 @@ class MailViewerTab(QWidget):
         n = len(elementi)
         self.pannello_exp = PannelloAvanzamento(self._finestra(), "Esportazione PDF + allegati",
                                                 "Esportazione mail" if n == 1 else f"Esportazione {n} mail", self)
-        self.esportatore = MassPdfExporter(elementi, dir_dest, self)
+        self.esportatore = MassPdfExporter(elementi, dir_dest, self, consenti_esterni)
         self.esportatore.progress.connect(self.aggiorna_progress_exp)
         self.esportatore.stato.connect(lambda testo: self.pannello_exp and self.pannello_exp.aggiorna(99, testo))
         self.esportatore.finished.connect(self.esportazione_massiva_pdf_completata)
