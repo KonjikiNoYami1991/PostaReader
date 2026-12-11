@@ -340,16 +340,9 @@ PostaReader has no telemetry and sends no emails, documents or usage data to any
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+Windows packages (installer, MSI and portable exe) are **not signed** with a code-signing certificate, which is why SmartScreen may warn on first run. Signing is planned for the future.
 
-Windows packages (installer, MSI and portable exe) will be signed with the SignPath Foundation certificate as soon as the project's application is accepted; until then they remain unsigned. Every signed package is built by GitHub Actions from this repository, with no manual steps.
-
-| Role | Who |
-|---|---|
-| Authors and reviewers (committers) | [repository members](https://github.com/KonjikiNoYami1991/PostaReader/graphs/contributors) |
-| Approvers (every signed release is approved manually) | [repository owner](https://github.com/KonjikiNoYami1991) |
-
-Changes proposed by others (pull requests) are reviewed before they are merged. Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, except as described in the [privacy policy](PRIVACY.md).
+All packages are built by GitHub Actions from this repository, with no manual steps. For every file, the release page and [`latest.json`](#always-download-the-latest-version) list the **SHA-256**: compare it to check that the downloaded file is exactly the published one, for example in PowerShell with `Get-FileHash .\PostaReader-<ver>-windows-x64-setup.exe`. Changes proposed by others (pull requests) are reviewed before they are merged.
 
 ## License
 

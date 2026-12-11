@@ -360,16 +360,9 @@ PostaReader non ha telemetria e non invia a nessuno mail, documenti o dati d'uso
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+I pacchetti Windows (installer, MSI ed exe portable) **non sono firmati** con un certificato di code signing: per questo SmartScreen può avvisare al primo avvio. La firma è prevista in futuro.
 
-I pacchetti Windows (installer, MSI ed exe portable) saranno firmati con il certificato di SignPath Foundation non appena la richiesta del progetto sarà accettata: fino ad allora restano non firmati. Ogni pacchetto firmato è compilato da GitHub Actions a partire da questo repository, senza passaggi manuali.
-
-| Ruolo | Chi |
-|---|---|
-| Autori e revisori (committer) | [membri del repository](https://github.com/KonjikiNoYami1991/PostaReader/graphs/contributors) |
-| Approvatori (ogni release firmata va approvata a mano) | [titolare del repository](https://github.com/KonjikiNoYami1991) |
-
-Le modifiche proposte da altri (pull request) vengono riviste prima di entrare nel codice. Privacy: questo programma non trasferisce informazioni ad altri sistemi in rete se non su richiesta esplicita dell'utente o nei casi descritti nell'[informativa privacy](PRIVACY.md).
+Tutti i pacchetti sono compilati da GitHub Actions a partire da questo repository, senza passaggi manuali. Per ogni file, la pagina della release e [`latest.json`](#scaricare-sempre-lultima-versione) riportano lo **SHA-256**: confrontandolo puoi verificare che il file scaricato sia proprio quello pubblicato, ad esempio in PowerShell con `Get-FileHash .\PostaReader-<ver>-windows-x64-setup.exe`. Le modifiche proposte da altri (pull request) vengono riviste prima di entrare nel codice.
 
 ## Licenza
 
