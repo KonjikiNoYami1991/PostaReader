@@ -39,7 +39,9 @@ mails = [
     ("Inbox", "Studio Bianchi <segreteria@studiobianchi.example>", "Verbale della riunione del 3 dicembre", D(2026, 12, 4, 9, 12),
      "<p>Buongiorno Anna,</p><p>in allegato il <b>verbale della riunione</b> del 3 dicembre, con le decisioni sul nuovo archivio documentale:</p>"
      "<ul><li>migrazione della posta entro gennaio</li><li>conservazione dei documenti firmati</li><li>formazione del personale</li></ul>"
-     "<p>Cordiali saluti,<br>Laura Bianchi<br><i>Studio Bianchi</i></p>", "Verbale 2026-12-03.pdf"),
+     "<p>Cordiali saluti,<br>Laura Bianchi<br><i>Studio Bianchi</i></p>"
+     # logo remoto: nell'anteprima resta bloccato e compare la barra dei contenuti esterni
+     "<p><img src='https://studiobianchi.example/logo.png' width='1' height='1' alt=''></p>", "Verbale 2026-12-03.pdf"),
     ("Inbox", "Comune di Valfiorita <protocollo@comune-valfiorita.example>", "Conferma di ricezione della pratica n. 2026/418", D(2026, 12, 3, 16, 40),
      "<p>Gentile utente,</p><p>la pratica <b>n. 2026/418</b> è stata protocollata. Riceverà le comunicazioni successive a questo indirizzo.</p><p>Ufficio Protocollo</p>", None),
     ("Inbox", "Marco Esposito <marco.esposito@example.it>", "Foto della gita al lago", D(2026, 12, 1, 20, 5),

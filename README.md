@@ -29,11 +29,11 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshot-posta.png" alt="Elenco della posta con anteprima del messaggio e allegato"></td>
+    <td width="50%"><img src="docs/screenshot-posta.png" alt="Elenco della posta con anteprima del messaggio, allegato e contenuti esterni bloccati per la privacy"></td>
     <td width="50%"><img src="docs/screenshot-calendario.png" alt="Calendario con un appuntamento ricorrente"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Posta: elenco, anteprima e allegati</sub></td>
+    <td align="center"><sub>Posta: elenco, anteprima, allegati e contenuti esterni bloccati</sub></td>
     <td align="center"><sub>Calendario: ricorrenze e partecipanti in chiaro</sub></td>
   </tr>
 </table>

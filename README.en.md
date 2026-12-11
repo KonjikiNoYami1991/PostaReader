@@ -31,11 +31,11 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshot-posta.png" alt="Message list with message preview and attachment"></td>
+    <td width="50%"><img src="docs/screenshot-posta.png" alt="Message list with message preview, attachment and remote content blocked for privacy"></td>
     <td width="50%"><img src="docs/screenshot-calendario.png" alt="Calendar with a recurring appointment"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Mail: list, preview and attachments</sub></td>
+    <td align="center"><sub>Mail: list, preview, attachments and blocked remote content</sub></td>
     <td align="center"><sub>Calendar: recurrences and attendees in plain words</sub></td>
   </tr>
 </table>
