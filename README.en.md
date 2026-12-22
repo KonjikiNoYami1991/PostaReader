@@ -270,8 +270,11 @@ Without an optional library everything else still works: signatures show as *Not
 ## Run from source
 
 ```bash
-pip install pyqt6 pyqt6-webengine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata libpff-python
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-pst.txt
 ```
+
+`requirements.txt` lists the libraries at the exact versions used for the tests and the packages; `requirements-pst.txt` is optional and adds `.pst`/`.ost` support.
 
 ```bash
 python PostaReader.py
@@ -297,11 +300,11 @@ It creates a `.venv-build` virtual environment, installs the dependencies and us
 - **macOS** → `dist/PostaReader.app` and `dist/PostaReader-<ver>-macOS-<arch>.dmg` (for the architecture of the Mac it runs on);
 - **Linux** → `dist/PostaReader-<ver>-x86_64.AppImage` and `dist/PostaReader-<ver>-linux-x86_64.tar.gz`. For an AppImage that runs on many distributions, build on the one with the oldest glibc you want to support (the workflow uses Ubuntu 22.04).
 
-`libpff-python` (for `.pst`) is compiled from source and needs a C compiler (`build-essential` / `gcc` / Xcode Command Line Tools); without it the build continues without `.pst` support. Icons `PostaReader.png` / `.icns` are regenerated with `python packaging/genera_icone.py`.
+Dependency versions are pinned in `requirements-build.txt`. `libpff-python` (for `.pst`, in `requirements-pst.txt`) usually comes precompiled; where no ready-made package exists it needs a C compiler (`build-essential` / `gcc` / Xcode Command Line Tools), and if it cannot be installed the build continues without `.pst` support. Icons `PostaReader.png` / `.icns` are regenerated with `python packaging/genera_icone.py`.
 
 ### Windows
 
-`build_postareader.bat` installs the dependencies and builds the exe with PyInstaller, including icon and version info (`version_info.txt`):
+`build_postareader.bat` installs the dependencies (versions pinned in `requirements-build.txt`) and builds the exe with PyInstaller, including icon and version info (`version_info.txt`):
 
 ```bash
 build_postareader.bat

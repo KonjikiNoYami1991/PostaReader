@@ -26,10 +26,9 @@ if [ "${NO_VENV:-0}" != "1" ]; then
     PYTHON=python
 fi
 "$PYTHON" -m pip install --upgrade pip
-"$PYTHON" -m pip install --upgrade pyinstaller PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator \
-    cryptography lxml olefile certifi tzdata pillow
+"$PYTHON" -m pip install -r requirements-build.txt
 if [ "${NO_PST:-0}" != "1" ]; then
-    "$PYTHON" -m pip install libpff-python || echo "[AVVISO] libpff-python non installato: i .pst/.ost non saranno supportati."
+    "$PYTHON" -m pip install -r requirements-pst.txt || echo "[AVVISO] libpff-python non installato: i .pst/.ost non saranno supportati."
 fi
 
 echo "[2/4] Icone..."

@@ -1,0 +1,3 @@
+# Facoltativa: lettura degli archivi Outlook .pst/.ost. Resta a parte perché, dove manca un pacchetto già pronto,
+# serve un compilatore C: se l'installazione non riesce, il resto del programma funziona lo stesso.
+libpff-python==20261030

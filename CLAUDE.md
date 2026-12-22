@@ -25,9 +25,10 @@ parte in inglese).
 |---|---|
 | `PostaReader.py` | tutto il programma (PyQt6 + QtWebEngine), con `VERSIONE_APP` e `CHANGELOG` in testa |
 | `PostaReader.spec`, `version_info.txt` | PyInstaller; versione Windows (`ProductName` = `PostaReader`, senza versione) |
+| `requirements.txt`, `requirements-build.txt`, `requirements-pst.txt` | librerie a versione fissa: programma, compilazione (include la prima), `.pst`/`.ost` facoltativo |
 | `packaging/` | Inno Setup (`.iss`), WiX (`.wxs`), AppImage, `genera_latest_json.py`, `genera_indice_readme.py` |
 | `.github/workflows/build.yml` | build Windows / macOS arm64 e x86_64 / Linux; con `release` crea tag e Release |
-| `.github/workflows/prove.yml` | esegue `tests/esegui_tutti.py` su Linux, Windows e macOS a ogni push su `main` che tocca il programma o le prove |
+| `.github/workflows/prove.yml` | esegue `tests/esegui_tutti.py` su Linux, Windows e macOS a ogni push su `main` che tocca il programma, `requirements.txt` o le prove |
 | `.github/workflows/note_release.yml` | ripubblica le note di una release da `docs/release/<tag>.md` |
 | `docs/release/vX.Y.Z.md` | note di ogni release (italiano + inglese) |
 | `tests/` | prove automatiche (vedi sotto) e `tests/strumenti/` (archivio demo, screenshot del README) |
@@ -46,6 +47,25 @@ parte in inglese).
 - Python 3.15 nelle build.
 - `latest.json` (sempre allo stesso indirizzo, `releases/latest/download/latest.json`) contiene versione, URL e
   SHA-256 dei pacchetti, per gli strumenti di aggiornamento automatico (RMM, script): il programma non lo legge.
+
+## Librerie
+
+Le versioni stanno **solo** nei tre file `requirements*.txt`, comprese le librerie richieste da altre librerie: workflow e
+script di build leggono quei file, quindi non si scrivono nomi o versioni altrove. Per aggiornarle:
+
+1. Elenco delle versioni più recenti compatibili con tutti i sistemi (serve `uv`; `--python-version` è la minima):
+
+   ```bash
+   printf '%s\n' PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi \
+     tzdata pyinstaller pillow libpff-python | uv pip compile --universal --python-version 3.12 -
+   ```
+
+2. Riportare le differenze nei file, controllando su PyPI che ci siano i pacchetti per Python 3.15 e macOS 14.
+3. Push su `main`: **Prove** installa con `--no-deps` ed esegue `pip check`, quindi fallisce se in `requirements.txt`
+   manca una libreria. PyInstaller e gli altri strumenti di compilazione si provano solo con **Build** (`release` vuoto
+   = pacchetti di prova, nessuna Release).
+
+`cryptography` non pubblica più il pacchetto per i Mac Intel: su `macos-15-intel` si compila dai sorgenti (più lento).
 
 ## Rilasciare una nuova versione
 
@@ -68,8 +88,7 @@ python tests/esegui_tutti.py            # tutte
 python tests/esegui_tutti.py firme      # solo quelle col nome che contiene «firme»
 ```
 
-Servono le dipendenze del programma (`PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography
-lxml olefile certifi tzdata`). Girano senza finestre (`QT_QPA_PLATFORM=offscreen`; come root su Linux si aggiunge
+Servono le dipendenze del programma (`python -m pip install -r requirements.txt`). Girano senza finestre (`QT_QPA_PLATFORM=offscreen`; come root su Linux si aggiunge
 `--no-sandbox` per Chromium), creano i dati in cartelle temporanee cancellate all'uscita e non usano la rete
 (tranne il server HTTP locale della prova sui contenuti esterni). Ogni prova stampa `OK`/`ERR` per controllo ed esce
 con 0 o 1. `QApplication` va creata con `sys.argv[:1]`, non con una lista vuota: QtWebEngine altrimenti si interrompe.

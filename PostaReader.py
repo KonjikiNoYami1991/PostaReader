@@ -105,7 +105,7 @@ Obbligatori: PyQt6, PyQt6-WebEngine.
 Firme digitali (le stesse del P7MReader): asn1crypto, pyhanko-certvalidator, pyhanko (PDF firmati), cryptography, lxml (XML firmati).
 Outlook: olefile (.msg), libpff-python (.pst/.ost).
 Senza una libreria opzionale il resto funziona: le firme risultano "Non verificato", i .pst danno un messaggio chiaro.
-    pip install pyqt6 pyqt6-webengine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile libpff-python pyinstaller
+    pip install -r requirements-build.txt -r requirements-pst.txt
     pyinstaller --noconsole --onefile --icon=PostaReader.ico PostaReader.py
 macOS e Linux: ./build_postareader.sh (usa PostaReader.spec; .app + .dmg su macOS, AppImage + .tar.gz su Linux).
 

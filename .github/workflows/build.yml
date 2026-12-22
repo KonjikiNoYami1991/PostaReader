@@ -68,8 +68,9 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pyinstaller PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata
-          python -m pip install libpff-python
+          python -m pip install -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw "Librerie non installate" }
+          python -m pip install -r requirements-pst.txt
           if ($LASTEXITCODE -ne 0) { Write-Warning "libpff-python non installato: niente supporto .pst/.ost"; $global:LASTEXITCODE = 0 }
           python -m PyInstaller --noconfirm --clean PostaReader.spec
           $ver = (Select-String -Path "PostaReader*.py" -Pattern 'VERSIONE_APP = "([^"]+)"').Matches[0].Groups[1].Value

@@ -290,8 +290,11 @@ Senza una libreria facoltativa il resto funziona: le firme risultano *Non verifi
 ## Avvio da sorgente
 
 ```bash
-pip install pyqt6 pyqt6-webengine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata libpff-python
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-pst.txt
 ```
+
+`requirements.txt` contiene le librerie con la versione esatta usata per le prove e per i pacchetti; `requirements-pst.txt` è facoltativo e aggiunge i `.pst`/`.ost`.
 
 ```bash
 python PostaReader.py
@@ -317,11 +320,11 @@ Crea un ambiente virtuale `.venv-build`, installa le dipendenze e usa `PostaRead
 - **macOS** → `dist/PostaReader.app` e `dist/PostaReader-<ver>-macOS-<arch>.dmg` (per l'architettura del Mac su cui gira);
 - **Linux** → `dist/PostaReader-<ver>-x86_64.AppImage` e `dist/PostaReader-<ver>-linux-x86_64.tar.gz`. Per un'AppImage compatibile con più distribuzioni compila sulla distribuzione con la glibc più vecchia da supportare (il workflow usa Ubuntu 22.04).
 
-`libpff-python` (per i `.pst`) si compila dai sorgenti e richiede un compilatore C (`build-essential` / `gcc` / Xcode Command Line Tools); se manca, la build prosegue senza supporto `.pst`. Le icone `PostaReader.png` / `.icns` si rigenerano con `python packaging/genera_icone.py`.
+Le versioni delle dipendenze sono fissate in `requirements-build.txt`. `libpff-python` (per i `.pst`, in `requirements-pst.txt`) di solito arriva già compilato; dove manca il pacchetto pronto serve un compilatore C (`build-essential` / `gcc` / Xcode Command Line Tools), e se l'installazione non riesce la build prosegue senza supporto `.pst`. Le icone `PostaReader.png` / `.icns` si rigenerano con `python packaging/genera_icone.py`.
 
 ### Windows
 
-Lo script `build_postareader.bat` installa le dipendenze e crea l'exe con PyInstaller, con icona e informazioni di versione (`version_info.txt`):
+Lo script `build_postareader.bat` installa le dipendenze (versioni fissate in `requirements-build.txt`) e crea l'exe con PyInstaller, con icona e informazioni di versione (`version_info.txt`):
 
 ```bash
 build_postareader.bat

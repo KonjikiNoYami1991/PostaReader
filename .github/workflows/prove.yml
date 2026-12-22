@@ -1,18 +1,20 @@
 name: Prove
 
 # Esegue le prove automatiche (tests/esegui_tutti.py) su Windows, macOS e Linux
-# a ogni push su main che tocca il programma o le prove, sulle pull request e a mano (Actions -> Prove -> Run workflow).
+# a ogni push su main che tocca il programma, le librerie o le prove, sulle pull request e a mano (Actions -> Prove -> Run workflow).
 on:
   push:
     branches: [main]
     paths:
       - "PostaReader.py"
       - "tests/**"
+      - "requirements.txt"
       - ".github/workflows/prove.yml"
   pull_request:
     paths:
       - "PostaReader.py"
       - "tests/**"
+      - "requirements.txt"
       - ".github/workflows/prove.yml"
   workflow_dispatch:
 
@@ -53,7 +55,9 @@ jobs:
       - name: Dipendenze
         run: |
           python -m pip install --upgrade pip
-          python -m pip install PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata
+          # --no-deps + pip check: se in requirements.txt manca una libreria richiesta da un'altra, la prova si ferma qui
+          python -m pip install --no-deps -r requirements.txt
+          python -m pip check
 
       - name: Prove
         run: python tests/esegui_tutti.py

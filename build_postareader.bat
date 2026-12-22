@@ -22,8 +22,9 @@ if not exist "%SCRIPT%" (
 )
 
 echo.
-echo [1/4] Installo/aggiorno le dipendenze...
-python -m pip install --upgrade pip pyinstaller PyQt6 PyQt6-WebEngine asn1crypto pyhanko pyhanko-certvalidator cryptography lxml olefile certifi tzdata
+echo [1/4] Installo le dipendenze (versioni fissate in requirements-build.txt)...
+python -m pip install --upgrade pip
+python -m pip install -r requirements-build.txt
 if errorlevel 1 goto errore
 rem cryptography per Python 3.15 si lega a python3t.dll, che PyInstaller non include da solo
 set "DLL_ARG="
