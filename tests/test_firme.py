@@ -4,7 +4,10 @@ Controlla che la firma integra risulti integra, che un byte cambiato la renda no
 autofirmato (non in nessuna Trusted List) non risulti mai valido. Nessun documento o certificato reale.
 """
 import io
+import os
 import datetime
+import http.server
+import threading
 from _comune import carica, Esito, salta
 
 m = carica()
@@ -83,5 +86,28 @@ else:
     # cambia un byte dentro l'intervallo firmato (la MediaBox, all'inizio del file)
     alterato = pdf.replace(b"595", b"596", 1)
     controlla_documento("PDF alterato", "documento.pdf", alterato, False)
+
+# --- Download di liste e certificati: una risposta senza fine si ferma al limite (server HTTP locale) ---
+class Infinito(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        try:
+            while True:
+                self.wfile.write(b"x" * 65536)
+        except OSError:
+            pass                    # il programma ha chiuso la connessione: è quello che si vuole
+
+    def log_message(self, *_):
+        pass
+
+
+os.environ["no_proxy"] = "127.0.0.1"
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Infinito)
+server.daemon_threads = True
+threading.Thread(target=server.serve_forever, daemon=True).start()
+scaricati = m.scarica_url(f"http://127.0.0.1:{server.server_port}/ca.cer", 10, massimo=1_000_000)
+esito.controlla(f"download senza fine fermato al limite ({len(scaricati)} byte)", len(scaricati) == 1_000_000)
+server.shutdown()
 
 esito.fine()

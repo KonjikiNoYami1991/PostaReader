@@ -92,7 +92,7 @@ python tests/esegui_tutti.py firme      # solo quelle col nome che contiene «fi
 
 Servono le dipendenze del programma (`python -m pip install -r requirements.txt`). Girano senza finestre (`QT_QPA_PLATFORM=offscreen`; come root su Linux si aggiunge
 `--no-sandbox` per Chromium), creano i dati in cartelle temporanee cancellate all'uscita e non usano la rete
-(tranne il server HTTP locale della prova sui contenuti esterni). Ogni prova stampa `OK`/`ERR` per controllo ed esce
+(tranne i server HTTP locali delle prove sui contenuti esterni e sulle firme). Ogni prova stampa `OK`/`ERR` per controllo ed esce
 con 0 o 1. `QApplication` va creata con `sys.argv[:1]`, non con una lista vuota: QtWebEngine altrimenti si interrompe.
 
 Su GitHub le stesse prove girano col workflow **Prove** (Linux, Windows, macOS); prima di chiedere una build di

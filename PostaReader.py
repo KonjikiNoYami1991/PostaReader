@@ -400,13 +400,17 @@ FILE_CA_SISTEMA = ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-
                    "/etc/ssl/ca-bundle.pem", "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
                    "/etc/ca-certificates/extracted/tls-ca-bundle.pem", "/etc/ssl/cert.pem")
 
-def scarica_url(url: str, timeout: float) -> bytes:
+MAX_SCARICATO = 50 * 1024 * 1024     # liste e certificati sono molto più piccoli; oltre, il server non è affidabile
+
+def scarica_url(url: str, timeout: float, massimo: int = MAX_SCARICATO) -> bytes:
+    """Legge al massimo `massimo` byte: l'indirizzo può venire dal certificato di un allegato (AIA), quindi una
+    risposta senza fine non deve riempire la memoria."""
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     if url.lower().startswith("https://"):
         with urllib.request.urlopen(req, timeout=timeout, context=_CTX_SSL()) as r:
-            return r.read()
+            return r.read(massimo)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+        return r.read(massimo)
 
 _ctx_ssl_cache = []
 def _CTX_SSL():
@@ -4105,7 +4109,7 @@ def _firma_lista_xml(dati: bytes):
 
 
 def _scarica_url(url: str, timeout: int = 20) -> bytes:
-    return scarica_url(url, timeout)[:50 * 1024 * 1024]      # HTTPS verificato (certifi + sistema)
+    return scarica_url(url, timeout)      # HTTPS verificato (certifi + sistema)
 
 
 def _scrivi_atomico(percorso: str, dati: bytes):
