@@ -4,6 +4,22 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.5 (2026-12-22)
+  Sicurezza: motore Chromium dell'anteprima e dei PDF aggiornato (Qt WebEngine 6.140.1): comprende le correzioni di
+            sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). PyQt6 6.12.2.
+  Corretto, lettura: orari degli eventi con fusi scritti da Mozilla ("/mozilla.org/...") o con i nomi di Windows
+            (prima solo i più comuni); ricorrenze come «il 2º mar» o «l'ultimo ven» del mese (prima «mar»); scadenze a
+            giorno intero senza un orario finto; giorni interi del calendario di Thunderbird senza un giorno in più;
+            cellulari delle vCard di iCloud; barre inverse nei testi di calendari e contatti; cartelle Maildir con
+            accenti e altri caratteri («Attività» e non «Attivit&AOA-»).
+  Corretto, esportazione: gli .ics ricreati conservano ora, giorni interi e stato delle attività e includono le
+            definizioni dei fusi (VTIMEZONE); i .vcf dei contatti Zimbra/Carbonio hanno tutti i telefoni, indirizzi,
+            compleanno, reparto, soprannome e siti.
+            Negli archivi già indicizzati calendario e contatti si aggiornano con «Ricostruisci l'indice»; i nomi delle
+            cartelle Maildir reimportando la posta.
+  Compilazione: le librerie dei pacchetti hanno versioni fisse (requirements.txt).
+  Documentazione: l'informativa privacy precisa che la rete serve anche quando si esportano mail con allegati firmati
+            e che "revoca": false del P7MReader non riguarda i certificati intermedi.
 3.4.4 (2026-12-11)
   Privacy: le mail non scaricano più nulla da Internet da sole. Immagini, stili e font remoti (compresi i pixel
             spia delle newsletter, che avvisano il mittente dell'apertura) sono bloccati; una barra sopra
@@ -420,7 +436,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.4"
+VERSIONE_APP = "3.4.5"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"

@@ -54,7 +54,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.4](#novità-della-344)
+- [Novità della 3.4.5](#novità-della-345)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
@@ -76,7 +76,16 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Code signing policy](#code-signing-policy)
 - [Licenza](#licenza)
 
-## Novità della 3.4.4
+## Novità della 3.4.5
+- **Sicurezza: motore Chromium aggiornato.** L'anteprima delle mail e i PDF usano Qt WebEngine 6.140.1, con le correzioni di sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). Aggiornare è consigliato a tutti.
+- **Calendari e contatti letti meglio.** Orari giusti anche con i fusi scritti da Mozilla e con tutti i nomi di Windows; ricorrenze come «il 2º mar» o «l'ultimo ven» del mese; scadenze a giorno intero senza un orario finto; giorni interi di Thunderbird senza un giorno in più; cellulari di iCloud riconosciuti; barre inverse (`\`) nei testi conservate.
+- **Esportazione più fedele.** Gli `.ics` conservano ora, giorni interi, stato delle attività e definizioni dei fusi; i `.vcf` dei contatti Zimbra e Carbonio hanno tutti i telefoni, gli indirizzi, il compleanno, il reparto, il soprannome e i siti.
+- **Cartelle Maildir** con accenti e altri caratteri mostrate con il loro nome («Attività» e non «Attivit&AOA-»).
+- Hai già aperto un archivio con una versione precedente? Per correggere calendario e contatti usa *Altro → Ricostruisci l'indice*; per i nomi delle cartelle Maildir reimporta la posta.
+- **Librerie a versione fissa** nei pacchetti (`requirements.txt`): ogni compilazione usa le stesse.
+- [Informativa privacy](PRIVACY.md) più precisa su quando la verifica delle firme usa la rete.
+
+Nella 3.4.4:
 - **Privacy: contenuti esterni bloccati.** Immagini, stili e font remoti delle mail (compresi i *pixel spia* delle newsletter, che avvisano il mittente quando apri la mail) non si scaricano più da soli. Una barra sopra l'anteprima dice quanti ne ho bloccati e lascia scegliere: **Mostra in questa mail** oppure **Mostra sempre** (da lì si torna anche indietro con *Blocca di nuovo*). La scelta vale anche per *Stampa come PDF* ed *Esporta PDF + allegati*. Le immagini incorporate nella mail si vedono sempre; file locali e percorsi di rete richiamati dalle mail restano sempre bloccati.
 - **JavaScript disattivato davvero nell'anteprima** (prima lo era solo nell'esportazione in PDF).
 - Nuova [informativa privacy](PRIVACY.md) e [code signing policy](#code-signing-policy).

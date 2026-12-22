@@ -56,7 +56,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.4](#whats-new-in-344)
+- [What's new in 3.4.5](#whats-new-in-345)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
@@ -78,7 +78,16 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Code signing policy](#code-signing-policy)
 - [License](#license)
 
-## What's new in 3.4.4
+## What's new in 3.4.5
+- **Security: updated Chromium engine.** The email preview and the PDFs use Qt WebEngine 6.140.1, with Chromium security fixes up to 158.0.8127.89 (up to 157.0.8103.50 in 3.4.4). Everyone is advised to update.
+- **Calendars and contacts are read better.** Correct times with time zones written by Mozilla and with every Windows time-zone name; recurrences such as the 2nd Tuesday or the last Friday of the month; all-day due dates without a made-up time; Thunderbird all-day events without an extra day; iCloud mobile numbers recognised; backslashes (`\`) in text preserved.
+- **More faithful exports.** `.ics` files keep times, all-day events, task status and time-zone definitions; `.vcf` files of Zimbra and Carbonio contacts include all phone numbers, addresses, birthday, department, nickname and websites.
+- **Maildir folders** with accented and other characters show their real name (“Attività”, not “Attivit&AOA-”).
+- Already opened an archive with an earlier version? Use *Altro → Ricostruisci l'indice* (Rebuild index) to correct calendar and contacts; re-import the mail to correct Maildir folder names.
+- **Pinned library versions** in the packages (`requirements.txt`): every build uses the same ones.
+- More precise [privacy policy](PRIVACY.md) on when signature verification uses the network.
+
+In 3.4.4:
 - **Privacy: remote content blocked.** Remote images, styles and fonts in emails (including newsletter *tracking pixels*, which tell the sender when you open the email) are no longer downloaded automatically. A bar above the preview says how many items were blocked and lets you choose: **Show in this email** (*Mostra in questa mail*) or **Always show** (*Mostra sempre*), which you can undo from the same bar (*Blocca di nuovo*). The choice also applies to *Print as PDF* and *Export PDF + attachments*. Images embedded in the email are always shown; local files and network paths referenced by emails are always blocked.
 - **JavaScript is now really disabled in the preview** (it was only disabled in PDF export).
 - New [privacy policy](PRIVACY.md) and [code signing policy](#code-signing-policy).
