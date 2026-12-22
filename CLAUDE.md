@@ -41,7 +41,9 @@ parte in inglese).
   «Mostra sempre» (`QSettings` `privacy/contenuti_esterni`); `file://` e navigazioni remote (meta refresh) sempre
   bloccati; JavaScript spento nell'anteprima. Anche l'export PDF rispetta la scelta.
 - Le uniche connessioni automatiche sono Trusted List AgID e LOTL UE all'avvio e OCSP/CRL/AIA durante la verifica
-  delle firme (disattivabile con le impostazioni del P7MReader, `"revoca": false`). Nessuna telemetria.
+  delle firme (avviata dall'utente o dall'esportazione di mail con allegati firmati, mai dalla sola lettura).
+  `"revoca": false` del P7MReader spegne OCSP/CRL, non lo scaricamento dei certificati intermedi (AIA). Nessuna
+  telemetria.
 - **WiX 5.0.2**, non 6/7 (WiX 6+ chiede la «Open Source Maintenance Fee»). MSI solo per-machine.
 - **macOS 14 minimo** (le wheel di PyQt6 non supportano versioni precedenti).
 - Python 3.15 nelle build.
@@ -78,8 +80,8 @@ script di build leggono quei file, quindi non si scrivono nomi o versioni altrov
 5. Commit e push su `main`. La titolare avvia **Actions → Build → Run workflow** con `release` = `vX.Y.Z`.
 6. A build finita: controllare che la Release abbia gli 8 allegati (setup, msi, exe portable, 2 dmg, AppImage,
    tar.gz, latest.json), che le note coincidano col file e che gli SHA-256 di `latest.json` corrispondano ai pacchetti.
-7. Nelle note delle release precedenti si aggiunge il rimando alla nuova versione e si ripubblicano con
-   **Note della release** (input `tag`), una per tag.
+7. In testa alle note della release appena superata si aggiunge la riga che rimanda a `releases/latest` (la stessa
+   delle altre) e si ripubblica con **Note della release** (input `tag`). Le più vecchie non vanno più toccate.
 
 ## Prove
 

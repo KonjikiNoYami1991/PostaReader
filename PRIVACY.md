@@ -11,10 +11,10 @@ PostaReader si collega a Internet solo nei casi elencati qui sotto. Nessuno di q
 | Cosa | Quando | Verso dove | Cosa viene inviato |
 |---|---|---|---|
 | **Trusted List italiana (AgID)** e **elenco delle Trusted List UE (LOTL)** | all'avvio, in sottofondo, per verificare le firme digitali | `eidas.agid.gov.it`, `ec.europa.eu` | solo la normale richiesta di scaricamento (con il tuo indirizzo IP) |
-| **Certificati intermedi e stato di revoca (OCSP/CRL)** | quando verifichi una firma digitale | gli indirizzi scritti *dentro il certificato* del firmatario, pubblicati dal suo certificatore | per OCSP, il numero di serie del certificato da controllare; nessun dato del documento |
+| **Certificati intermedi e stato di revoca (OCSP/CRL)** | quando verifichi una firma digitale, e quando esporti una mail con allegati firmati (l'esportazione ne verifica le firme) | gli indirizzi scritti *dentro il certificato* del firmatario (o della marca temporale), di norma quelli del suo certificatore | per OCSP, il numero di serie del certificato da controllare; nessun dato del documento |
 | **Contenuti esterni delle mail** (immagini, stili, font remoti) | **mai di base**: solo se premi *Mostra in questa mail* o *Mostra sempre* | i server scelti dal mittente della mail | la normale richiesta del browser (indirizzo IP, ora). Il mittente può capire che hai aperto la mail: per questo di base sono bloccati |
 
-Il controllo della revoca si può disattivare con l'impostazione `"revoca": false` del P7MReader (file `P7MReader/impostazioni.json`), che PostaReader legge. Senza rete PostaReader funziona lo stesso: usa la copia locale delle Trusted List e verifica le firme senza il controllo online della revoca.
+Il controllo della revoca (OCSP/CRL) si può disattivare con l'impostazione `"revoca": false` del P7MReader (file `P7MReader/impostazioni.json`), che PostaReader legge. L'impostazione non riguarda i certificati intermedi: se nella firma ne manca uno, PostaReader prova comunque a scaricarlo. Aprire o leggere una mail non avvia nessuna verifica. Senza rete PostaReader funziona lo stesso: usa la copia locale delle Trusted List e verifica le firme senza il controllo online della revoca.
 
 I file locali e i percorsi di rete richiamati dalle mail (`file://`, `\\server\...`) non vengono mai caricati: su Windows potrebbero rivelare le credenziali di rete.
 
@@ -24,7 +24,7 @@ I file locali e i percorsi di rete richiamati dalle mail (`file://`, `\\server\.
 |---|---|
 | Indice della posta (per la ricerca) | `postareader_index.db` dentro la cartella della posta che apri |
 | Copia delle Trusted List | Windows `%LOCALAPPDATA%\PostaReader\` · macOS `~/Library/Caches/PostaReader/` · Linux `~/.cache/PostaReader/` |
-| Preferenze dell'interfaccia (zoom, colonne, scelta sui contenuti esterni…) | Windows: registro (`HKCU\Software\PostaReader\PostaReader`) · macOS `~/Library/Preferences` · Linux `~/.config/PostaReader` |
+| Preferenze dell'interfaccia (zoom, suggerimenti chiusi, scelta sui contenuti esterni, percorso – non la password – del certificato `.p12`/`.pfx` usato per firmare i rapporti) | Windows: registro (`HKCU\Software\PostaReader\PostaReader`) · macOS `~/Library/Preferences` · Linux `~/.config/PostaReader` |
 | Allegati aperti al volo | cartella temporanea, cancellata alla chiusura |
 
 Questi dati non escono dal computer. Si cancellano eliminando i file indicati, o disinstallando il programma e poi le cartelle sopra.
@@ -50,10 +50,10 @@ PostaReader connects to the Internet only in the cases listed below. None of the
 | What | When | Where to | What is sent |
 |---|---|---|---|
 | **Italian Trusted List (AgID)** and **EU List of Trusted Lists (LOTL)** | at startup, in the background, to verify digital signatures | `eidas.agid.gov.it`, `ec.europa.eu` | only the ordinary download request (with your IP address) |
-| **Intermediate certificates and revocation status (OCSP/CRL)** | when you verify a digital signature | the addresses written *inside the signer's certificate*, published by its certification authority | for OCSP, the serial number of the certificate being checked; no document data |
+| **Intermediate certificates and revocation status (OCSP/CRL)** | when you verify a digital signature, and when you export an email with signed attachments (the export verifies their signatures) | the addresses written *inside the certificate* of the signer (or of the timestamp), normally those of its certification authority | for OCSP, the serial number of the certificate being checked; no document data |
 | **Remote email content** (images, styles, web fonts) | **never by default**: only if you press *Show in this email* (*Mostra in questa mail*) or *Always show* (*Mostra sempre*) | the servers chosen by the email's sender | the ordinary browser request (IP address, time). The sender may learn that you opened the email, which is why it is blocked by default |
 
-Revocation checking can be turned off with the P7MReader setting `"revoca": false` (file `P7MReader/impostazioni.json`), which PostaReader reads. PostaReader works offline too: it uses its local copy of the Trusted Lists and verifies signatures without the online revocation check.
+Revocation checking (OCSP/CRL) can be turned off with the P7MReader setting `"revoca": false` (file `P7MReader/impostazioni.json`), which PostaReader reads. The setting does not cover intermediate certificates: if one is missing from the signature, PostaReader still tries to download it. Opening or reading an email never starts a verification. PostaReader works offline too: it uses its local copy of the Trusted Lists and verifies signatures without the online revocation check.
 
 Local files and network paths referenced by emails (`file://`, `\\server\...`) are never loaded: on Windows they could leak network credentials.
 
@@ -63,7 +63,7 @@ Local files and network paths referenced by emails (`file://`, `\\server\...`) a
 |---|---|
 | Mail index (for search) | `postareader_index.db` inside the mail folder you open |
 | Trusted List cache | Windows `%LOCALAPPDATA%\PostaReader\` · macOS `~/Library/Caches/PostaReader/` · Linux `~/.cache/PostaReader/` |
-| Interface preferences (zoom, columns, remote content choice…) | Windows: registry (`HKCU\Software\PostaReader\PostaReader`) · macOS `~/Library/Preferences` · Linux `~/.config/PostaReader` |
+| Interface preferences (zoom, dismissed hints, remote content choice, path – not the password – of the `.p12`/`.pfx` certificate used to sign reports) | Windows: registry (`HKCU\Software\PostaReader\PostaReader`) · macOS `~/Library/Preferences` · Linux `~/.config/PostaReader` |
 | Attachments opened on the fly | temporary folder, deleted on exit |
 
 This data never leaves the computer. Delete the files above, or uninstall the program and then remove those folders, to erase it.

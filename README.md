@@ -254,16 +254,16 @@ Contiene versione, data e, per ogni pacchetto, nome del file, indirizzo diretto,
 ```json
 {
   "nome": "PostaReader",
-  "versione": "3.4.3",
-  "tag": "v3.4.3",
-  "pubblicata": "2026-12-11T10:00:00Z",
-  "pagina": "https://github.com/KonjikiNoYami1991/PostaReader/releases/tag/v3.4.3",
+  "versione": "X.Y.Z",
+  "tag": "vX.Y.Z",
+  "pubblicata": "AAAA-MM-GGThh:mm:ssZ",
+  "pagina": "https://github.com/KonjikiNoYami1991/PostaReader/releases/tag/vX.Y.Z",
   "pacchetti": {
     "windows-msi": {
-      "file": "PostaReader-3.4.3-windows-x64.msi",
+      "file": "PostaReader-X.Y.Z-windows-x64.msi",
       "sistema": "windows",
       "descrizione": "Pacchetto MSI Windows",
-      "url": "https://github.com/KonjikiNoYami1991/PostaReader/releases/download/v3.4.3/PostaReader-3.4.3-windows-x64.msi",
+      "url": "https://github.com/KonjikiNoYami1991/PostaReader/releases/download/vX.Y.Z/PostaReader-X.Y.Z-windows-x64.msi",
       "dimensione": 200000000,
       "sha256": "…"
     }
@@ -360,7 +360,7 @@ wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.
 
 ## Privacy
 
-PostaReader non ha telemetria e non invia a nessuno mail, documenti o dati d'uso. Si collega alla rete solo per le Trusted List (AgID e UE) e per la revoca dei certificati delle firme che verifichi; i contenuti esterni delle mail si caricano solo se lo chiedi. Dettagli nell'[informativa privacy](PRIVACY.md).
+PostaReader non ha telemetria e non invia a nessuno mail, documenti o dati d'uso. Si collega alla rete solo per le Trusted List (AgID e UE) e per i certificati (intermedi e revoca) delle firme che verifichi o che esporti con le mail; i contenuti esterni delle mail si caricano solo se lo chiedi. Dettagli nell'[informativa privacy](PRIVACY.md).
 
 ## Code signing policy
 

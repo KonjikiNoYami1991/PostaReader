@@ -340,7 +340,7 @@ wix build packaging\PostaReader.wxs -arch x64 -culture it-IT -ext WixToolset.UI.
 
 ## Privacy
 
-PostaReader has no telemetry and sends no emails, documents or usage data to anyone. It goes online only for the Trusted Lists (AgID and EU) and for the revocation status of the signatures you verify; remote email content is loaded only if you ask for it. Details in the [privacy policy](PRIVACY.md).
+PostaReader has no telemetry and sends no emails, documents or usage data to anyone. It goes online only for the Trusted Lists (AgID and EU) and for the certificates (intermediates and revocation) of the signatures you verify or export with emails; remote email content is loaded only if you ask for it. Details in the [privacy policy](PRIVACY.md).
 
 ## Code signing policy
 
