@@ -37,7 +37,7 @@ e, c = primo("N:Prova;Luca;Maria;Dott.;", "FN:", "item1.EMAIL;type=INTERNET:luca
              "TEL;type=CELL;type=VOICE;type=pref:+39 000 0000002")
 es.controlla(f"[iCloud] nome composto da N quando FN è vuoto «{e['titolo']}»", e["titolo"] == "Dott. Luca Maria Prova")
 es.controlla("[iCloud] prefisso «item1.» ignorato", c.get("Email") == "luca@prova.example")
-es.difetto_noto(f"[iCloud] «type=CELL;type=VOICE;type=pref» resta un cellulare (letto «{c.get('Telefono')}»)",
+es.controlla(f"[iCloud] «type=CELL;type=VOICE;type=pref» resta un cellulare (letto «{c.get('Telefono')}»)",
              c.get("Telefono") == "+39 000 0000002 (cellulare)")
 
 # ---------- 2.1 ----------
@@ -61,7 +61,7 @@ es.controlla("[3.0] foto base64 su più righe", e.get("foto") == "data:image/jpe
 es.controlla("senza nome: si usa l'email", primo("EMAIL:solo@prova.example")[0]["titolo"] == "solo@prova.example")
 es.controlla("senza niente: «(senza nome)»", primo("NOTE:x")[0]["titolo"] == "(senza nome)")
 letta = primo("FN:x", "NOTE:C:\\\\nuovi")[0]["descrizione"]
-es.difetto_noto(f"«\\\\n» è una barra seguita da n, non un a capo (letto {letta!r})", letta == "C:\\nuovi")
+es.controlla(f"«\\\\n» è una barra seguita da n, non un a capo (letto {letta!r})", letta == "C:\\nuovi")
 
 # ---------- file completo -> importazione -> indice ----------
 base = cartella_temp("vcf")

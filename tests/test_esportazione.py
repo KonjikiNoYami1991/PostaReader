@@ -2,6 +2,7 @@
 deve potersi rileggere uguale."""
 import os
 import csv
+import sqlite3
 from datetime import datetime, timezone
 from _comune import carica, cartella_temp, fuso_locale, Esito
 
@@ -41,8 +42,8 @@ es.controlla(f"[ics] {len(riletti)} elementi riletti identici", len(riletti) == 
 es.controlla("[ics] un solo calendario, a capo CRLF", testo.count("BEGIN:VCALENDAR") == testo.count("END:VCALENDAR") == 1 and
              "\n" not in testo.replace("\r\n", "") and testo.endswith("END:VCALENDAR\r\n"))
 es.controlla("[ics] eccezioni e avvisi conservati", "EXDATE;TZID=Europe/Rome:20261208T100000" in testo and "TRIGGER:-PT15M" in testo)
-es.difetto_noto("[ics] le definizioni VTIMEZONE dei fusi usati (TZID=Ufficio) finiscono nel file esportato",
-                "BEGIN:VTIMEZONE" in testo)
+es.controlla("[ics] le definizioni VTIMEZONE dei fusi usati (TZID=Ufficio) finiscono nel file esportato",
+             testo.count("BEGIN:VTIMEZONE") == 1 and testo.index("END:VTIMEZONE") < testo.index("BEGIN:VEVENT"))
 
 # ---------- .ics: elementi senza testo originale (Google Tasks, rubrica e calendario di Thunderbird, metadati Zimbra) ----------
 quando = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
@@ -55,11 +56,24 @@ es.controlla("[ics ricreato] titoli, luogo e descrizione", [(e["tipo"], e["titol
              [("evento", "Visita; controllo"), ("evento", "Festa"), ("attivita", "Fatta")] and
              (riletti[0]["luogo"], riletti[0]["descrizione"]) == ("Via Finta, 1", "a\nb"))
 if FUSO_FISSATO:                      # in UTC (i computer di GitHub) lo spostamento non si vedrebbe
-    es.difetto_noto(f"[ics ricreato] stessa ora dopo l'esportazione (in Italia {evento['inizio']} diventa {riletti[0]['inizio']})",
-                    riletti[0]["inizio"] == evento["inizio"])
-es.difetto_noto(f"[ics ricreato] evento a giorno intero ancora a giorno intero (riletto {riletti[1]['inizio']})",
-                riletti[1]["tutto_giorno"] and riletti[1]["inizio"] == "2026-12-25")
-es.difetto_noto("[ics ricreato] attività completata ancora completata", dict(riletti[2]["campi"]).get("Stato") == "completata")
+    es.controlla(f"[ics ricreato] stessa ora dopo l'esportazione ({evento['inizio']} / {riletti[0]['inizio']})",
+                 riletti[0]["inizio"] == evento["inizio"])
+es.controlla(f"[ics ricreato] evento a giorno intero ancora a giorno intero (riletto {riletti[1]['inizio']})",
+             riletti[1]["tutto_giorno"] and riletti[1]["inizio"] == riletti[1]["fine"] == "2026-12-25")
+es.controlla("[ics ricreato] attività completata ancora completata", dict(riletti[2]["campi"]).get("Stato") == "completata")
+
+# calendario locale di Thunderbird: la fine dei giorni interi è esclusa, come in DTEND
+tb = os.path.join(base, "local.sqlite")
+c = sqlite3.connect(tb)
+c.execute("CREATE TABLE cal_events (id TEXT, title TEXT, event_start INTEGER, event_end INTEGER, flags INTEGER)")
+micro = lambda *d: int(datetime(*d, tzinfo=timezone.utc).timestamp() * 1e6)
+c.execute("INSERT INTO cal_events VALUES ('1', 'Ferie', ?, ?, 8)", (micro(2026, 12, 24), micro(2026, 12, 27)))
+c.commit()
+c.close()
+ferie = m.elementi_sqlite_thunderbird(tb)
+riletti = m.elementi_ics(esporta(ferie, "thunderbird.ics"))
+es.controlla(f"[ics ricreato] giorni interi di Thunderbird dal 24 al 26 ({ferie[0]['inizio']} / {ferie[0]['fine']})",
+             [(e["inizio"], e["fine"]) for e in ferie + riletti] == [("2026-12-24", "2026-12-26")] * 2)
 
 # ---------- .vcf ----------
 VCF = "\r\n".join(["BEGIN:VCARD", "VERSION:3.0", "FN:Zoë Prova", "EMAIL;TYPE=WORK:zoe@prova.example", "TEL;TYPE=CELL:0000001",
@@ -78,10 +92,10 @@ zimbra = m._contatto_zimbra({"firstName": "Sara", "lastName": "Prova", "email": 
                              "workPhone": "0000004", "homeCity": "Paese", "birthday": "1980-05-17"}, "Contatti")
 testo = esporta([zimbra], "zimbra.vcf").decode("utf-8")
 es.controlla("[vcf] contatto Zimbra/Carbonio: nome ed email", "FN:Sara Prova" in testo and "sara@prova.example" in testo)
-es.difetto_noto("[vcf] contatto Zimbra/Carbonio: cellulare e telefono di lavoro presenti nel .vcf",
-                "0000003" in testo and "0000004" in testo)
-es.difetto_noto("[vcf] contatto Zimbra/Carbonio: indirizzo e compleanno presenti nel .vcf",
-                "Paese" in testo and "1980" in testo)
+es.controlla("[vcf] contatto Zimbra/Carbonio: cellulare e telefono di lavoro presenti nel .vcf",
+             "0000003" in testo and "0000004" in testo)
+es.controlla("[vcf] contatto Zimbra/Carbonio: indirizzo e compleanno presenti nel .vcf",
+             "Paese" in testo and "1980" in testo)
 
 # ---------- .csv ----------
 grezzo = esporta(m.elementi_ics(ICS) + originali, "tutto.csv")

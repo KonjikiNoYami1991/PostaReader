@@ -101,8 +101,11 @@ trovate = {o: c for c, o in cartelle(importa(md, "maildir"))}
 for oggetto, attesa in {"Letta": "Posta in arrivo", "Nuova": "Posta in arrivo", "Spedita": "Posta inviata",
                         "Preventivo": "Lavoro/Clienti"}.items():
     es.controlla(f"[maildir] «{oggetto}» in «{trovate.get(oggetto)}»", trovate.get(oggetto) == attesa)
-es.difetto_noto(f"[maildir] cartella «.Attivit&AOA-» (UTF-7 modificato di IMAP) mostrata come «Attività» "
-             f"(oggi «{trovate.get('Codificata')}»)", trovate.get("Codificata") == "Attività")
+es.controlla(f"[maildir] cartella «.Attivit&AOA-» (UTF-7 modificato di IMAP) mostrata come «Attività» "
+             f"(«{trovate.get('Codificata')}»)", trovate.get("Codificata") == "Attività")
+NOMI = {"R&-D": "R&D", "&ZeVnLIqe-": "日本語", "Ricerca & sviluppo": "Ricerca & sviluppo", "a&b-c": "a&b-c", "&2D3eAA-": "😀"}
+letti = {k: m._da_utf7_imap(k) for k in NOMI}
+es.controlla(f"[maildir] altri nomi IMAP, anche non codificati {letti}", letti == NOMI)
 
 # ---------- annullamento e casella vuota ----------
 grande = scrivi_file(os.path.join(base, "Grande.mbox"), mbox(*(mail(f"n{i}") for i in range(450))))

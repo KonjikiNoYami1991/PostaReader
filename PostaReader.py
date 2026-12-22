@@ -1304,6 +1304,18 @@ def contiene_eml(cartella):
             return True
     return False
 
+def _da_utf7_imap(nome):
+    """Nome di cartella IMAP in UTF-7 modificato (RFC 3501, 5.1.3): 'Attivit&AOA-' -> 'Attività', 'R&-D' -> 'R&D'."""
+    def pezzo(m):
+        if not m.group(1):
+            return "&"
+        b64 = m.group(1).replace(",", "/")
+        try:
+            return base64.b64decode(b64 + "=" * (-len(b64) % 4), validate=True).decode("utf-16-be").replace("/", "_")
+        except ValueError:
+            return m.group(0)                   # non era UTF-7: il nome resta com'è
+    return re.sub(r'&([A-Za-z0-9+,]*)-', pezzo, nome)
+
 def cerca_sorgenti(cartella):
     """Caselle convertibili dentro una cartella: [(tipo, percorso, cartella_logica)]."""
     trovate = []
@@ -1314,7 +1326,7 @@ def cerca_sorgenti(cartella):
         if e_cartella_maildir(radice):
             base = os.path.basename(radice)
             # Maildir++ (Dovecot): la casella principale è la posta in arrivo, le sottocartelle sono ".Sent", ".Lavoro.Clienti"
-            nome = base[1:].replace('.', '/') if base.startswith('.') and len(base) > 1 else "Posta in arrivo"
+            nome = _da_utf7_imap(base[1:].replace('.', '/')) if base.startswith('.') and len(base) > 1 else "Posta in arrivo"
             for sub in ("cur", "new"):
                 for f in sorted(x for x in os.listdir(os.path.join(radice, sub)) if not e_file_di_sistema_mac(x)):
                     trovate.append(("maildir", os.path.join(radice, sub, f), nome))
@@ -2377,14 +2389,17 @@ def _scomponi_riga(riga):
         if not _s:                         # vCard 2.1: "TEL;CELL;VOICE:..." -> TYPE
             parametri.setdefault("TYPE", [])
             parametri["TYPE"] = (parametri["TYPE"] if isinstance(parametri["TYPE"], list) else [parametri["TYPE"]]) + [k]
+        elif k == "TYPE" and "TYPE" in parametri:      # iCloud: "TEL;type=CELL;type=VOICE;type=pref:..."
+            prima = parametri["TYPE"]
+            parametri["TYPE"] = (prima if isinstance(prima, list) else [prima]) + [v]
         else:
             parametri[k] = v
     return nome, parametri, valore
 
 
 def _sfuggi_ics(v):
-    return (v.replace("\\n", "\n").replace("\\N", "\n").replace("\\,", ",").replace("\\;", ";")
-            .replace("\\:", ":").replace("\\\\", "\\"))
+    """Toglie le protezioni in un solo passaggio: «\\\\n» è una barra seguita da n, «\\n» un a capo."""
+    return re.sub(r'\\([nN,;:\\])', lambda m: "\n" if m.group(1) in "nN" else m.group(1), v)
 
 
 def _data_ics(valore, parametri):
@@ -2416,17 +2431,82 @@ def _data_ics(valore, parametri):
     return dt, False
 
 
-_TZ_WINDOWS = {"w. europe standard time": "Europe/Rome", "romance standard time": "Europe/Paris",
-               "central europe standard time": "Europe/Budapest", "gmt standard time": "Europe/London",
-               "utc": "UTC", "eastern standard time": "America/New_York", "pacific standard time": "America/Los_Angeles",
-               "central standard time": "America/Chicago"}
+# nomi dei fusi di Windows (Outlook, Exchange) -> IANA: tabella «windowsZones» di Unicode CLDR
+_TZ_WINDOWS = dict(voce.split("=") for voce in (
+    "afghanistan standard time=Asia/Kabul; alaskan standard time=America/Anchorage; alberta standard "
+    "time=America/Edmonton; aleutian standard time=America/Adak; altai standard time=Asia/Barnaul; arab standard "
+    "time=Asia/Riyadh; arabian standard time=Asia/Dubai; arabic standard time=Asia/Baghdad; argentina standard "
+    "time=America/Buenos_Aires; astrakhan standard time=Europe/Astrakhan; atlantic standard time=America/Halifax; "
+    "aus central standard time=Australia/Darwin; aus central w. standard time=Australia/Eucla; aus eastern "
+    "standard time=Australia/Sydney; azerbaijan standard time=Asia/Baku; azores standard time=Atlantic/Azores; "
+    "bahia standard time=America/Bahia; bangladesh standard time=Asia/Dhaka; belarus standard time=Europe/Minsk; "
+    "bougainville standard time=Pacific/Bougainville; british columbia standard time=America/Vancouver; canada "
+    "central standard time=America/Regina; cape verde standard time=Atlantic/Cape_Verde; caucasus standard "
+    "time=Asia/Yerevan; cen. australia standard time=Australia/Adelaide; central america standard "
+    "time=America/Guatemala; central asia standard time=Asia/Bishkek; central brazilian standard "
+    "time=America/Cuiaba; central europe standard time=Europe/Budapest; central european standard "
+    "time=Europe/Warsaw; central pacific standard time=Pacific/Guadalcanal; central standard "
+    "time=America/Chicago; central standard time (mexico)=America/Mexico_City; chatham islands standard "
+    "time=Pacific/Chatham; china standard time=Asia/Shanghai; cuba standard time=America/Havana; dateline "
+    "standard time=Etc/GMT+12; e. africa standard time=Africa/Nairobi; e. australia standard "
+    "time=Australia/Brisbane; e. europe standard time=Europe/Chisinau; e. south america standard "
+    "time=America/Sao_Paulo; easter island standard time=Pacific/Easter; eastern standard time=America/New_York; "
+    "eastern standard time (mexico)=America/Cancun; egypt standard time=Africa/Cairo; ekaterinburg standard "
+    "time=Asia/Yekaterinburg; fiji standard time=Pacific/Fiji; fle standard time=Europe/Kiev; georgian standard "
+    "time=Asia/Tbilisi; gmt standard time=Europe/London; greenland standard time=America/Godthab; greenwich "
+    "standard time=Atlantic/Reykjavik; gtb standard time=Europe/Bucharest; haiti standard "
+    "time=America/Port-au-Prince; hawaiian standard time=Pacific/Honolulu; india standard time=Asia/Calcutta; "
+    "iran standard time=Asia/Tehran; israel standard time=Asia/Jerusalem; jordan standard time=Asia/Amman; "
+    "kaliningrad standard time=Europe/Kaliningrad; korea standard time=Asia/Seoul; libya standard "
+    "time=Africa/Tripoli; line islands standard time=Pacific/Kiritimati; lord howe standard "
+    "time=Australia/Lord_Howe; magadan standard time=Asia/Magadan; magallanes standard time=America/Punta_Arenas; "
+    "manitoba standard time=America/Winnipeg; marquesas standard time=Pacific/Marquesas; mauritius standard "
+    "time=Indian/Mauritius; middle east standard time=Asia/Beirut; montevideo standard time=America/Montevideo; "
+    "morocco standard time=Africa/Casablanca; mountain standard time=America/Denver; mountain standard time "
+    "(mexico)=America/Mazatlan; myanmar standard time=Asia/Rangoon; n. central asia standard "
+    "time=Asia/Novosibirsk; namibia standard time=Africa/Windhoek; nepal standard time=Asia/Katmandu; new zealand "
+    "standard time=Pacific/Auckland; newfoundland standard time=America/St_Johns; norfolk standard "
+    "time=Pacific/Norfolk; north asia east standard time=Asia/Irkutsk; north asia standard time=Asia/Krasnoyarsk; "
+    "north korea standard time=Asia/Pyongyang; omsk standard time=Asia/Omsk; pacific sa standard "
+    "time=America/Santiago; pacific standard time=America/Los_Angeles; pacific standard time "
+    "(mexico)=America/Tijuana; pakistan standard time=Asia/Karachi; paraguay standard time=America/Asuncion; "
+    "qyzylorda standard time=Asia/Qyzylorda; romance standard time=Europe/Paris; russia time zone "
+    "10=Asia/Srednekolymsk; russia time zone 11=Asia/Kamchatka; russia time zone 3=Europe/Samara; russian "
+    "standard time=Europe/Moscow; sa eastern standard time=America/Cayenne; sa pacific standard "
+    "time=America/Bogota; sa western standard time=America/La_Paz; saint pierre standard time=America/Miquelon; "
+    "sakhalin standard time=Asia/Sakhalin; samoa standard time=Pacific/Apia; sao tome standard "
+    "time=Africa/Sao_Tome; saratov standard time=Europe/Saratov; se asia standard time=Asia/Bangkok; singapore "
+    "standard time=Asia/Singapore; south africa standard time=Africa/Johannesburg; south sudan standard "
+    "time=Africa/Juba; sri lanka standard time=Asia/Colombo; sudan standard time=Africa/Khartoum; syria standard "
+    "time=Asia/Damascus; taipei standard time=Asia/Taipei; tasmania standard time=Australia/Hobart; tocantins "
+    "standard time=America/Araguaina; tokyo standard time=Asia/Tokyo; tomsk standard time=Asia/Tomsk; tonga "
+    "standard time=Pacific/Tongatapu; transbaikal standard time=Asia/Chita; turkey standard time=Europe/Istanbul; "
+    "turks and caicos standard time=America/Grand_Turk; ulaanbaatar standard time=Asia/Ulaanbaatar; us eastern "
+    "standard time=America/Indianapolis; us mountain standard time=America/Phoenix; utc=UTC; utc+12=Etc/GMT-12; "
+    "utc+13=Etc/GMT-13; utc-02=Etc/GMT+2; utc-08=Etc/GMT+8; utc-09=Etc/GMT+9; utc-11=Etc/GMT+11; venezuela "
+    "standard time=America/Caracas; vladivostok standard time=Asia/Vladivostok; volgograd standard "
+    "time=Europe/Volgograd; w. australia standard time=Australia/Perth; w. central africa standard "
+    "time=Africa/Lagos; w. europe standard time=Europe/Rome; w. mongolia standard time=Asia/Hovd; west asia "
+    "standard time=Asia/Tashkent; west bank standard time=Asia/Hebron; west pacific standard "
+    "time=Pacific/Port_Moresby; yakutsk standard time=Asia/Yakutsk; yukon standard time=America/Whitehorse").split("; "))
+
+
+def _fuso_valido(nome):
+    from zoneinfo import ZoneInfo
+    try:
+        ZoneInfo(nome)
+        return True
+    except Exception:
+        return False
 
 
 def _tzid_iana(tzid):
     t = tzid.strip().strip('"')
-    if "/" in t and not t.startswith("/"):
-        m = re.search(r'([A-Za-z_]+/[A-Za-z_]+(?:/[A-Za-z_]+)?)$', t)    # "/mozilla.org/.../Europe/Rome"
-        return m.group(1) if m else t
+    parti = [x for x in t.split("/") if x]
+    if len(parti) > 1 and not _fuso_valido(t):         # "/mozilla.org/20050126_1/America/Argentina/Buenos_Aires"
+        for n in (3, 2):
+            if _fuso_valido("/".join(parti[-n:])):
+                return "/".join(parti[-n:])
     return _TZ_WINDOWS.get(t.lower(), t)
 
 
@@ -2444,13 +2524,30 @@ _FREQ = {"DAILY": "ogni giorno", "WEEKLY": "ogni settimana", "MONTHLY": "ogni me
 _GIORNI = {"MO": "lun", "TU": "mar", "WE": "mer", "TH": "gio", "FR": "ven", "SA": "sab", "SU": "dom"}
 
 
+def _giorno_leggibile(giorno, posizione=""):
+    """'TU' -> 'mar'; '2TU' -> 'il 2º mar'; '-1SU' -> 'l'ultima dom'."""
+    m = re.fullmatch(r'([+-]?\d+)?([A-Z]{2})', giorno.strip().upper())
+    if not m or m.group(2) not in _GIORNI:
+        return giorno
+    nome, n = _GIORNI[m.group(2)], int(m.group(1) or posizione or 0)
+    femminile = m.group(2) == "SU"
+    if n == 0:
+        return nome
+    if n == -1:
+        return f"l'ultim{'a' if femminile else 'o'} {nome}"
+    return f"{'la' if femminile else 'il'} {abs(n)}{'ª' if femminile else 'º'} {nome}" + (" dalla fine" if n < 0 else "")
+
+
 def _ripetizione_leggibile(rrule):
     p = dict(x.split("=", 1) for x in rrule.split(";") if "=" in x)
     testo = _FREQ.get(p.get("FREQ", "").upper(), p.get("FREQ", "").lower())
     if p.get("INTERVAL", "1") not in ("", "1"):
         testo += f" (ogni {p['INTERVAL']})"
     if p.get("BYDAY"):
-        testo += " · " + ", ".join(_GIORNI.get(g[-2:], g) for g in p["BYDAY"].split(","))
+        giorni = p["BYDAY"].split(",")
+        # Outlook: «secondo martedì» scritto come BYDAY=TU;BYSETPOS=2
+        pos = p.get("BYSETPOS", "") if len(giorni) == 1 and re.fullmatch(r'[+-]?\d+', p.get("BYSETPOS", "")) else ""
+        testo += " · " + ", ".join(_giorno_leggibile(g, pos) for g in giorni)
     if p.get("COUNT"):
         testo += f" · {p['COUNT']} volte"
     if p.get("UNTIL"):
@@ -2475,8 +2572,18 @@ def elementi_ics(testo, cartella=""):
     """Eventi (VEVENT), attività (VTODO) e voci di diario (VJOURNAL) di un file iCalendar."""
     out = []
     pila, corrente, righe_raw, nome_cal = [], None, [], ""
+    fusi, righe_fuso = {}, None                 # definizioni VTIMEZONE: servono a riesportare gli eventi che le usano
     for riga in _righe_spiegate(_leggi_testo(testo)):
         nome, par, val = _scomponi_riga(riga)
+        if nome == "BEGIN" and val.strip().upper() == "VTIMEZONE":
+            righe_fuso, id_fuso = [], ""
+        if righe_fuso is not None:
+            righe_fuso.append(riga)
+            if nome == "TZID":
+                id_fuso = val.strip()
+            elif nome == "END" and val.strip().upper() == "VTIMEZONE":
+                fusi[id_fuso] = "\r\n".join(righe_fuso)
+                righe_fuso = None
         if nome == "BEGIN":
             comp = val.strip().upper()
             pila.append(comp)
@@ -2505,7 +2612,7 @@ def elementi_ics(testo, cartella=""):
         e = nuovo_elemento(tipo, cartella=(f"{cartella}/{nome_cal}" if cartella and nome_cal and not cartella.endswith(nome_cal)
                                            else nome_cal or cartella))
         inizio = fine = scadenza = None
-        tutto_giorno = False
+        tutto_giorno = scadenza_giorno = False
         partecipanti, categorie = [], []
         durata = None
         for nome, par, val in c["_prop"]:
@@ -2517,7 +2624,7 @@ def elementi_ics(testo, cartella=""):
             elif nome == "DTEND":
                 fine, _t = _data_ics(val, par)
             elif nome == "DUE":
-                scadenza, _t = _data_ics(val, par)
+                scadenza, scadenza_giorno = _data_ics(val, par)
             elif nome == "DURATION":
                 durata = _durata_ics(val)
             elif nome == "LOCATION":
@@ -2554,11 +2661,13 @@ def elementi_ics(testo, cartella=""):
         if tutto_giorno and fine is not None and inizio is not None and (fine - inizio) >= timedelta(days=1):
             fine = fine - timedelta(days=1)           # DTEND dei giorni interi è esclusivo
         if tipo == "attivita":
-            e["inizio"] = _fmt(scadenza or inizio, tutto_giorno)
             if scadenza is not None:
-                e["campi"].insert(0, ("Scadenza", _fmt(scadenza)))
+                e["campi"].insert(0, ("Scadenza", _fmt(scadenza, scadenza_giorno)))
             if inizio is not None:
                 e["campi"].insert(0, ("Inizio", _fmt(inizio, tutto_giorno)))
+            if scadenza is not None:
+                tutto_giorno = scadenza_giorno
+            e["inizio"] = _fmt(scadenza or inizio, tutto_giorno)
         else:
             e["inizio"] = _fmt(inizio, tutto_giorno)
             e["fine"] = _fmt(fine, tutto_giorno) if fine is not None else ""
@@ -2570,6 +2679,9 @@ def elementi_ics(testo, cartella=""):
             e["campi"].append(("Categorie", ", ".join(categorie)))
         e["titolo"] = e["titolo"] or ("(senza titolo)")
         e["raw"], e["formato_raw"] = c["_raw"], "ics"
+        usati = {par["TZID"].strip() for _n, par, _v in c["_prop"] if par.get("TZID")}
+        if usati & fusi.keys():
+            e["fusi_raw"] = {t: fusi[t] for t in sorted(usati & fusi.keys())}
         risultati.append(e)
     return risultati
 
@@ -2593,8 +2705,7 @@ _TIPI_TEL = {"CELL": "cellulare", "MOBILE": "cellulare", "HOME": "casa", "WORK":
 
 def _etichetta_tipo(par):
     tipi = par.get("TYPE", [])
-    if isinstance(tipi, str):
-        tipi = tipi.split(",")
+    tipi = ",".join([tipi] if isinstance(tipi, str) else tipi).split(",")
     nomi = [_TIPI_TEL.get(t.strip().upper(), t.strip().lower()) for t in tipi if t.strip()]
     nomi = [n for n in dict.fromkeys(nomi) if n and n not in ("internet", "pref", "x400")]
     return ", ".join(nomi)
@@ -3073,8 +3184,10 @@ def elementi_sqlite_thunderbird(percorso, cartella=""):
                 item, titolo, inizio, fine, flags = riga
                 e = nuovo_elemento("evento", titolo or "(senza titolo)", cartella="Calendario/Thunderbird")
                 tutto = bool((flags or 0) & 8)
-                e["inizio"] = _fmt(_da_epoca(inizio), tutto)
-                e["fine"] = _fmt(_da_epoca(fine), tutto)
+                da, a = _da_epoca(inizio), _da_epoca(fine)
+                if tutto and da and a and a - da >= timedelta(days=1):
+                    a -= timedelta(days=1)            # come DTEND: la fine dei giorni interi è esclusa
+                e["inizio"], e["fine"] = _fmt(da, tutto), _fmt(a, tutto)
                 pr = proprieta.get(item, {})
                 e["luogo"] = pr.get("LOCATION", "") or ""
                 e["descrizione"] = pr.get("DESCRIPTION", "") or ""
@@ -3121,15 +3234,16 @@ def _ics_dt(dt):
 
 
 def ics_da_campi(tipo, titolo, inizio=None, fine=None, luogo="", descrizione="", partecipanti=(), completata=None,
-                 uid=""):
+                 uid="", giorno_intero=False):
     comp = "VTODO" if tipo == "attivita" else "VJOURNAL" if tipo == "nota" else "VEVENT"
     righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PostaReader//IT", f"BEGIN:{comp}",
              f"UID:{uid or hashlib.sha1((titolo + str(inizio)).encode()).hexdigest()}@postareader",
              f"SUMMARY:{_ics_escape(titolo)}"]
+    data = (lambda d: f";VALUE=DATE:{d:%Y%m%d}") if giorno_intero else (lambda d: f":{_ics_dt(d)}")
     if inizio:
-        righe.append(f"{'DUE' if comp == 'VTODO' else 'DTSTART'}:{_ics_dt(inizio)}")
+        righe.append(f"{'DUE' if comp == 'VTODO' else 'DTSTART'}{data(inizio)}")
     if fine and comp == "VEVENT":
-        righe.append(f"DTEND:{_ics_dt(fine)}")
+        righe.append(f"DTEND{data(fine + timedelta(days=1) if giorno_intero else fine)}")   # giorni interi: fine esclusa
     if luogo:
         righe.append(f"LOCATION:{_ics_escape(luogo)}")
     if descrizione:
@@ -3143,18 +3257,21 @@ def ics_da_campi(tipo, titolo, inizio=None, fine=None, luogo="", descrizione="",
 
 
 def vcf_da_campi(nome, nome_proprio="", cognome="", emails=(), telefoni=(), azienda="", ruolo="", note="",
-                 indirizzi=(), sito=""):
+                 indirizzi=(), sito="", reparto="", soprannome="", compleanno=""):
     esc = lambda v: str(v or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
     righe = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{esc(nome)}", f"N:{esc(cognome)};{esc(nome_proprio)};;;"]
     righe += [f"EMAIL;TYPE=INTERNET:{esc(x)}" for x in emails if x]
     righe += [f"TEL;TYPE={t}:{esc(x)}" for t, x in telefoni if x]
     righe += [f"ADR;TYPE={t}:;;{esc(x)};;;;" for t, x in indirizzi if x]
-    if azienda:
-        righe.append(f"ORG:{esc(azienda)}")
+    if azienda or reparto:
+        righe.append(f"ORG:{esc(azienda)}" + (f";{esc(reparto)}" if reparto else ""))
     if ruolo:
         righe.append(f"TITLE:{esc(ruolo)}")
-    if sito:
-        righe.append(f"URL:{esc(sito)}")
+    if soprannome:
+        righe.append(f"NICKNAME:{esc(soprannome)}")
+    if compleanno:
+        righe.append(f"BDAY:{esc(compleanno)}")
+    righe += [f"URL:{esc(x)}" for x in str(sito or "").split("\n") if x]
     if note:
         righe.append(f"NOTE:{esc(note)}")
     righe += ["END:VCARD", ""]
@@ -3278,6 +3395,11 @@ def cerca_file_pim(cartella):
 
 
 # ---------- esportazione degli elementi ----------
+_TELEFONI_VCF = (("Telefono", "VOICE"), ("Cellulare", "CELL"), ("Telefono lavoro", "WORK"), ("Telefono casa", "HOME"),
+                 ("Altro telefono", "OTHER"), ("Fax", "FAX"))
+_INDIRIZZI_VCF = (("Indirizzo", "OTHER"), ("Indirizzo casa", "HOME"), ("Indirizzo lavoro", "WORK"), ("Altro indirizzo", "OTHER"))
+
+
 def esporta_elementi(elementi, percorso):
     """Salva gli elementi scelti: .ics (eventi/attività/note), .vcf (contatti) o .csv (qualsiasi tipo)."""
     if percorso.lower().endswith(".csv"):
@@ -3298,19 +3420,32 @@ def esporta_elementi(elementi, percorso):
                 elif e["tipo"] == "contatto":
                     campi = dict(e.get("campi", []))
                     f.write(vcf_da_campi(e["titolo"], emails=str(campi.get("Email", "")).split("\n"),
-                                         telefoni=[("VOICE", t) for t in str(campi.get("Telefono", "")).split("\n")],
-                                         azienda=campi.get("Azienda", ""), ruolo=campi.get("Ruolo", ""),
+                                         telefoni=[(t, x) for k, t in _TELEFONI_VCF for x in str(campi.get(k, "")).split("\n")],
+                                         indirizzi=[(t, campi.get(k, "")) for k, t in _INDIRIZZI_VCF],
+                                         azienda=campi.get("Azienda", ""), reparto=campi.get("Reparto", ""),
+                                         ruolo=campi.get("Ruolo", ""), soprannome=campi.get("Soprannome", ""),
+                                         compleanno=campi.get("Compleanno", ""), sito=campi.get("Sito web", ""),
                                          note=e.get("descrizione", "")))
         return
     righe = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PostaReader//IT"]
+    fusi = {}
+    for e in elementi:
+        if e.get("formato_raw") == "ics" and e.get("raw"):
+            for tzid, definizione in (e.get("fusi_raw") or {}).items():
+                fusi.setdefault(tzid, definizione)
+    righe += fusi.values()
     for e in elementi:
         if e.get("formato_raw") == "ics" and e.get("raw"):
             righe.append(e["raw"])
         elif e["tipo"] in ("evento", "attivita", "nota"):
-            dt = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M") if len(s) == 16 else (
+            # gli orari degli elementi sono nell'ora del computer: astimezone() la rende esplicita, poi si scrive in UTC
+            dt = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").astimezone() if len(s) == 16 else (
                 datetime.strptime(s, "%Y-%m-%d") if len(s) == 10 else None)
+            stato = dict(e.get("campi", [])).get("Stato")
             corpo = ics_da_campi(e["tipo"], e["titolo"], dt(e.get("inizio", "")), dt(e.get("fine", "")),
-                                 e.get("luogo", ""), e.get("descrizione", "")).decode("utf-8")
+                                 e.get("luogo", ""), e.get("descrizione", ""),
+                                 completata={"completata": True, "da fare": False}.get(stato),
+                                 giorno_intero=len(e.get("inizio", "")) == 10).decode("utf-8")
             interno = corpo.split("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//PostaReader//IT\r\n", 1)[-1]
             righe.append(interno.rsplit("END:VCALENDAR", 1)[0].rstrip())
     righe += ["END:VCALENDAR", ""]
