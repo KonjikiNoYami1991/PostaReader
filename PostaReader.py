@@ -7,6 +7,8 @@ CHANGELOG
 3.4.5 (2026-12-22)
   Sicurezza: motore Chromium dell'anteprima e dei PDF aggiornato (Qt WebEngine 6.140.1): comprende le correzioni di
             sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). PyQt6 6.12.2.
+            Il limite di 50 MB sui download di certificati e Trusted List si applica mentre si scarica: prima un
+            allegato firmato con un indirizzo AIA malevolo poteva riempire la memoria durante la verifica.
   Corretto, lettura: orari degli eventi con fusi scritti da Mozilla ("/mozilla.org/...") o con i nomi di Windows
             (prima solo i più comuni); ricorrenze come «il 2º mar» o «l'ultimo ven» del mese (prima «mar»); scadenze a
             giorno intero senza un orario finto; giorni interi del calendario di Thunderbird senza un giorno in più;

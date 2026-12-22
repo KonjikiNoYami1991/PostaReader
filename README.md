@@ -78,6 +78,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 
 ## Novità della 3.4.5
 - **Sicurezza: motore Chromium aggiornato.** L'anteprima delle mail e i PDF usano Qt WebEngine 6.140.1, con le correzioni di sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). Aggiornare è consigliato a tutti.
+- **Download di certificati e Trusted List limitati a 50 MB già durante lo scaricamento.** Prima il limite si applicava solo alla fine, e un allegato firmato con un indirizzo malevolo nel certificato poteva riempire la memoria durante la verifica.
 - **Calendari e contatti letti meglio.** Orari giusti anche con i fusi scritti da Mozilla e con tutti i nomi di Windows; ricorrenze come «il 2º mar» o «l'ultimo ven» del mese; scadenze a giorno intero senza un orario finto; giorni interi di Thunderbird senza un giorno in più; cellulari di iCloud riconosciuti; barre inverse (`\`) nei testi conservate.
 - **Esportazione più fedele.** Gli `.ics` conservano ora, giorni interi, stato delle attività e definizioni dei fusi; i `.vcf` dei contatti Zimbra e Carbonio hanno tutti i telefoni, gli indirizzi, il compleanno, il reparto, il soprannome e i siti.
 - **Cartelle Maildir** con accenti e altri caratteri mostrate con il loro nome («Attività» e non «Attivit&AOA-»).
@@ -153,6 +154,8 @@ Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana �
 - **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`; il messaggio originale in `postacert.eml` viene mostrato direttamente.
 
 ### Firme digitali (motore del P7MReader 3.3.0 integrato)
+PostaReader e [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) sono progetti fratelli: condividono la logica di verifica delle firme. P7MReader è dedicato ai soli file firmati, PostaReader la applica anche agli allegati delle mail.
+
 - **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.
 - Controfirme e **marche temporali** RFC 3161 verificate (anche **qualificate eIDAS**); validazione alla data di firma per i certificati scaduti.
 - **Trusted List AgID** come fonte delle radici: aggiornata a ogni avvio, con copia offline (anche inclusa nel pacchetto), accettata solo se la sua firma XAdES è integra e il firmatario è quello indicato dalla **LOTL della Commissione UE**.

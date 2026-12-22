@@ -80,6 +80,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 
 ## What's new in 3.4.5
 - **Security: updated Chromium engine.** The email preview and the PDFs use Qt WebEngine 6.140.1, with Chromium security fixes up to 158.0.8127.89 (up to 157.0.8103.50 in 3.4.4). Everyone is advised to update.
+- **Certificate and Trusted List downloads are capped at 50 MB while downloading.** The cap used to apply only at the end, so a signed attachment with a malicious address in its certificate could fill the memory during verification.
 - **Calendars and contacts are read better.** Correct times with time zones written by Mozilla and with every Windows time-zone name; recurrences such as the 2nd Tuesday or the last Friday of the month; all-day due dates without a made-up time; Thunderbird all-day events without an extra day; iCloud mobile numbers recognised; backslashes (`\`) in text preserved.
 - **More faithful exports.** `.ics` files keep times, all-day events, task status and time-zone definitions; `.vcf` files of Zimbra and Carbonio contacts include all phone numbers, addresses, birthday, department, nickname and websites.
 - **Maildir folders** with accented and other characters show their real name (“Attività”, not “Attivit&AOA-”).
@@ -155,6 +156,8 @@ Time zones, all-day events, recurrences (in plain words), attendees with their r
 - **PEC**: banner with receipt type and certification data from `daticert.xml`; the original message inside `postacert.eml` is shown directly.
 
 ### Digital signatures (built-in P7MReader 3.3.0 engine)
+PostaReader and [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) are sister projects that share the signature verification logic. P7MReader is dedicated to signed files only; PostaReader also applies it to email attachments.
+
 - **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.
 - Counter-signatures and RFC 3161 **timestamps** verified (including **eIDAS-qualified** ones); expired certificates validated at signing time.
 - **AgID Trusted List** as the source of trust roots: refreshed at every start, with an offline copy (also bundled), accepted only if its XAdES signature is intact and its signer is the one listed in the **EU Commission's LOTL**.
