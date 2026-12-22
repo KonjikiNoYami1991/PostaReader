@@ -5,8 +5,10 @@ i propri dati in una cartella temporanea. Esito: codice di uscita 0 se tutti i c
 """
 import os
 import sys
+import time
 import atexit
 import shutil
+import sqlite3
 import tempfile
 import importlib.util
 
@@ -35,6 +37,35 @@ def cartella_temp(nome):
     return d
 
 
+def fuso_locale(nome):
+    """Fissa il fuso orario del processo (solo Linux e macOS). Falso su Windows: lì resta quello del computer."""
+    if not hasattr(time, "tzset"):
+        return False
+    os.environ["TZ"] = nome
+    time.tzset()
+    return True
+
+
+def scrivi_file(percorso, dati):
+    """Scrive testo (UTF-8, a capo lasciati come sono) o byte, creando le cartelle che mancano."""
+    os.makedirs(os.path.dirname(percorso), exist_ok=True)
+    with open(percorso, "wb") as f:
+        f.write(dati.encode("utf-8") if isinstance(dati, str) else dati)
+    return percorso
+
+
+def indicizza(modulo, cartella):
+    """Crea l'indice di una cartella pronta. -> (righe di «emails», righe di «elementi») come liste di dizionari."""
+    db = os.path.join(cartella, modulo.NOME_DB)
+    modulo.DatabaseManager(db).close()
+    modulo.IndexerWorker(cartella, db).run()
+    c = sqlite3.connect(db)
+    c.row_factory = sqlite3.Row
+    esito = tuple([dict(r) for r in c.execute(f"SELECT * FROM {t} ORDER BY id")] for t in ("emails", "elementi"))
+    c.close()
+    return esito
+
+
 class Esito:
     def __init__(self):
         self.errori = 0
@@ -44,6 +75,16 @@ class Esito:
         if not condizione:
             self.errori += 1
         return bool(condizione)
+
+    def difetto_noto(self, descrizione, condizione):
+        """Difetto già segnalato e non ancora corretto: 'condizione' è il comportamento giusto, oggi falso.
+        Non fa fallire la prova, ma si vede nel riepilogo. Quando il programma viene corretto la prova fallisce
+        apposta: basta trasformare la chiamata in controlla()."""
+        if condizione:
+            print(f"ERR  difetto noto ora corretto, usare controlla(): {descrizione}", flush=True)
+            self.errori += 1
+        else:
+            print(f"NOTO {descrizione}", flush=True)
 
     def fine(self):
         print("TUTTO OK" if not self.errori else f"{self.errori} CONTROLLI FALLITI", flush=True)
