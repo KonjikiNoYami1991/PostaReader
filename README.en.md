@@ -56,12 +56,12 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.5](#whats-new-in-345)
+- [What's new in 3.4.6](#whats-new-in-346)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
   - [Search and reading](#search-and-reading)
-  - [Digital signatures (built-in P7MReader 3.3.0 engine)](#digital-signatures-built-in-p7mreader-330-engine)
+  - [Digital signatures (built-in P7MReader 3.3.2 engine)](#digital-signatures-built-in-p7mreader-332-engine)
   - [Export](#export)
   - [Interface](#interface)
   - [Accessibility (WCAG 2.2 AA / EN 301 549)](#accessibility-wcag-22-aa--en-301-549)
@@ -78,7 +78,11 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Code signing policy](#code-signing-policy)
 - [License](#license)
 
-## What's new in 3.4.5
+## What's new in 3.4.6
+- **Security: stricter certificate validation.** The packages use pyhanko-certvalidator 0.33.2, the library that checks the certificates and revocation of digital signatures. The signature of a revocation list (CRL) is also checked when the list covers the certificate of its own issuer; a list signed by a party the CA has not authorised is not accepted; certificates and lists are told apart by their fingerprint, not by the signature value, which can be copied. Updating is advised if you verify digital signatures.
+- **Signature engine aligned with P7MReader 3.3.2**. The verification rules are unchanged: an outcome can differ only in the cases above.
+
+In 3.4.5:
 - **Security: updated Chromium engine.** The email preview and the PDFs use Qt WebEngine 6.140.1, with Chromium security fixes up to 158.0.8127.89 (up to 157.0.8103.50 in 3.4.4). Everyone is advised to update.
 - **Certificate and Trusted List downloads are capped at 50 MB while downloading.** The cap used to apply only at the end, so a signed attachment with a malicious address in its certificate could fill the memory during verification.
 - **Calendars and contacts are read better.** Correct times with time zones written by Mozilla and with every Windows time-zone name; recurrences such as the 2nd Tuesday or the last Friday of the month; all-day due dates without a made-up time; Thunderbird all-day events without an extra day; iCloud mobile numbers recognised; backslashes (`\`) in text preserved.
@@ -155,7 +159,7 @@ Time zones, all-day events, recurrences (in plain words), attendees with their r
 - **Conversation history**: quoted/forwarded headers turned into readable separators (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: banner with receipt type and certification data from `daticert.xml`; the original message inside `postacert.eml` is shown directly.
 
-### Digital signatures (built-in P7MReader 3.3.0 engine)
+### Digital signatures (built-in P7MReader 3.3.2 engine)
 PostaReader and [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) are sister projects that share the signature verification logic. P7MReader is dedicated to signed files only; PostaReader also applies it to email attachments.
 
 - **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.

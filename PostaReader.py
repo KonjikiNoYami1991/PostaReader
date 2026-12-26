@@ -4,6 +4,14 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.6 (2026-12-26)
+  Sicurezza: pyhanko-certvalidator 0.33.2, la libreria che convalida i certificati delle firme. La firma delle liste di
+            revoca (CRL) si controlla anche quando la lista riguarda il certificato di chi l'ha emessa; una lista
+            firmata da un soggetto non autorizzato dalla CA non viene accettata; certificati e liste si distinguono
+            dall'impronta e non dal valore della firma, che si può copiare; i vincoli della CA sui nomi DNS si applicano
+            anche se vuoti o con il punto iniziale.
+  Motore delle firme: allineato al P7MReader 3.3.2. Le regole non cambiano: un esito può essere diverso solo nei casi
+            qui sopra.
 3.4.5 (2026-12-22)
   Sicurezza: motore Chromium dell'anteprima e dei PDF aggiornato (Qt WebEngine 6.140.1): comprende le correzioni di
             sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). PyQt6 6.12.2.
@@ -198,7 +206,7 @@ ALLEGATI, POSTACERT.EML E P7M
 
 FIRME DIGITALI: IL P7MREADER INTEGRATO
 --------------------------------------
-- Motore ripreso da P7MReader 3.3.0, con le stesse regole e gli stessi esiti (Verificato / Attenzione / Non valido):
+- Motore ripreso da P7MReader 3.3.2, con le stesse regole e gli stessi esiti (Verificato / Attenzione / Non valido):
   CAdES (.p7m anche annidati, .p7s sul file accanto), PAdES (.pdf con pyhanko: integrità e modifiche dopo la firma),
   XAdES (.xml, con verifica crittografica), riepilogo FatturaPA, controfirme verificate, marca temporale verificata
   (se valida la firma si valuta a quella data), elenco dei controlli per ogni firma, nomi puliti («.pdf (1) (1).p7m» -> «.pdf»), catena di fiducia con
@@ -442,7 +450,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.5"
+VERSIONE_APP = "3.4.6"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
@@ -3475,7 +3483,7 @@ def esporta_elementi(elementi, percorso):
         f.write("\r\n".join(righe))
 
 # ==========================================
-# FIRME DIGITALI - MOTORE DEL P7MREADER 3.3.0 (integrato)
+# FIRME DIGITALI - MOTORE DEL P7MREADER 3.3.2 (integrato)
 # Codice ripreso da "P7MReader v3.py": CAdES (.p7m, .p7s), PAdES (.pdf), XAdES (.xml), riepilogo FatturaPA, report.
 # Stesse regole e stessi esiti (Verificato / Attenzione / Non valido); impostazioni lette da
 # %APPDATA%\P7MReader\impostazioni.json. Differenze: lavora sui byte (anche degli allegati delle mail),
@@ -3528,7 +3536,7 @@ except Exception:
 for _nome_log in ("pyhanko", "pyhanko_certvalidator"):      # gli esiti li gestisce il programma: niente traceback sul log
     logging.getLogger(_nome_log).setLevel(logging.CRITICAL)
 
-MOTORE_FIRME = "motore P7MReader 3.3.0"
+MOTORE_FIRME = "motore P7MReader 3.3.2"
 APP_NAME = "PostaReader"
 APP_VERSION = VERSIONE_APP
 LINGUA = "it"

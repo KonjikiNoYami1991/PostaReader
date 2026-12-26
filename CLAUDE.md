@@ -45,7 +45,7 @@ parte in inglese).
   `"revoca": false` del P7MReader spegne OCSP/CRL, non lo scaricamento dei certificati intermedi (AIA). Nessuna
   telemetria.
 - **Motore delle firme condiviso con P7MReader** (<https://github.com/KonjikiNoYami1991/P7MReader>, progetto fratello; oggi allineato alla
-  3.3.0): una correzione alla verifica in uno dei due va portata anche nell'altro, con le stesse regole e gli stessi
+  3.3.2): una correzione alla verifica in uno dei due va portata anche nell'altro, con le stesse regole e gli stessi
   esiti. Alla nuova versione allineata si aggiornano `MOTORE_FIRME` e i titoli dei README.
 - **WiX 5.0.2**, non 6/7 (WiX 6+ chiede la «Open Source Maintenance Fee»). MSI solo per-machine.
 - **macOS 14 minimo** (le wheel di PyQt6 non supportano versioni precedenti).

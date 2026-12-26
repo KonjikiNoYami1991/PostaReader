@@ -54,12 +54,12 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.5](#novità-della-345)
+- [Novità della 3.4.6](#novità-della-346)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
   - [Ricerca e lettura](#ricerca-e-lettura)
-  - [Firme digitali (motore del P7MReader 3.3.0 integrato)](#firme-digitali-motore-del-p7mreader-330-integrato)
+  - [Firme digitali (motore del P7MReader 3.3.2 integrato)](#firme-digitali-motore-del-p7mreader-332-integrato)
   - [Esportazione](#esportazione)
   - [Interfaccia](#interfaccia)
   - [Accessibilità (WCAG 2.2 AA / EN 301 549)](#accessibilità-wcag-22-aa--en-301-549)
@@ -76,7 +76,11 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Code signing policy](#code-signing-policy)
 - [Licenza](#licenza)
 
-## Novità della 3.4.5
+## Novità della 3.4.6
+- **Sicurezza: convalida dei certificati più rigorosa.** I pacchetti usano pyhanko-certvalidator 0.33.2, la libreria che controlla certificati e revoche delle firme digitali. La firma delle liste di revoca (CRL) si controlla anche quando la lista riguarda il certificato di chi l'ha emessa; una lista firmata da un soggetto non autorizzato dalla CA non viene accettata; certificati e liste si distinguono dall'impronta e non dal valore della firma, che si può copiare. Aggiornare è consigliato a chi verifica firme digitali.
+- **Motore delle firme allineato al P7MReader 3.3.2**. Le regole di verifica non cambiano: un esito può essere diverso solo nei casi qui sopra.
+
+Nella 3.4.5:
 - **Sicurezza: motore Chromium aggiornato.** L'anteprima delle mail e i PDF usano Qt WebEngine 6.140.1, con le correzioni di sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). Aggiornare è consigliato a tutti.
 - **Download di certificati e Trusted List limitati a 50 MB già durante lo scaricamento.** Prima il limite si applicava solo alla fine, e un allegato firmato con un indirizzo malevolo nel certificato poteva riempire la memoria durante la verifica.
 - **Calendari e contatti letti meglio.** Orari giusti anche con i fusi scritti da Mozilla e con tutti i nomi di Windows; ricorrenze come «il 2º mar» o «l'ultimo ven» del mese; scadenze a giorno intero senza un orario finto; giorni interi di Thunderbird senza un giorno in più; cellulari di iCloud riconosciuti; barre inverse (`\`) nei testi conservate.
@@ -153,7 +157,7 @@ Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana �
 - **Storico della conversazione**: intestazioni dei messaggi citati/inoltrati trasformate in separatori leggibili (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`; il messaggio originale in `postacert.eml` viene mostrato direttamente.
 
-### Firme digitali (motore del P7MReader 3.3.0 integrato)
+### Firme digitali (motore del P7MReader 3.3.2 integrato)
 PostaReader e [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) sono progetti fratelli: condividono la logica di verifica delle firme. P7MReader è dedicato ai soli file firmati, PostaReader la applica anche agli allegati delle mail.
 
 - **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.

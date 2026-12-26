@@ -12,7 +12,7 @@ cryptography==51.0.1
 lxml==6.2.1
 olefile==0.47
 pyhanko==0.38.2
-pyhanko-certvalidator==0.33.1
+pyhanko-certvalidator==0.33.2
 tzdata==2026.6
 
 # --- Richieste dalle precedenti ---
