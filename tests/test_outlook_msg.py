@@ -59,7 +59,7 @@ scrivi_file(os.path.join(origine, "Agenda", "riunione.msg"), crea_msg(
     {0x001A: "IPM.Appointment", 0x0037: "Riunione, budget", 0x1000: "riga uno\nriga due"},
     nominate={0x820D: QUANDO, 0x820E: datetime(2026, 12, 1, 10, 30, tzinfo=UTC), 0x8208: "Sala A"}))
 scrivi_file(os.path.join(origine, "Agenda", "attivita.msg"), crea_msg(
-    {0x001A: "IPM.Task", 0x0037: "Pagare F24"}, nominate={0x8105: datetime(2026, 12, 16, 11, 0, tzinfo=UTC), 0x811C: True}))
+    {0x001A: "IPM.Task", 0x0037: "Pagare F24"}, nominate={0x8105: datetime(2026, 12, 16, tzinfo=UTC), 0x811C: True}))
 scrivi_file(os.path.join(origine, "Rubrica", "contatto.msg"), crea_msg(
     {0x001A: "IPM.Contact", 0x3001: "Niccolò Prova", 0x3A06: "Niccolò", 0x3A11: "Prova", 0x3A1C: "0000001",
      0x3A16: "Ditta; Figli"}, nominate={0x8083: "nic@prova.example"}))
@@ -77,7 +77,7 @@ es.controlla(f"[indice] appuntamento {[r.get(k) for k in ('titolo', 'inizio', 'f
              ["Riunione, budget", locale(2026, 12, 1, 9, 0), locale(2026, 12, 1, 10, 30), "Sala A"])
 r = per_tipo.get("attivita", {})
 es.controlla(f"[indice] attività completata {[r.get(k) for k in ('titolo', 'inizio', 'extra')]}",
-             [r.get(k) for k in ("titolo", "inizio", "extra")] == ["Pagare F24", locale(2026, 12, 16, 11, 0), "completata"])
+             [r.get(k) for k in ("titolo", "inizio", "extra")] == ["Pagare F24", "2026-12-16", "completata"])
 r = per_tipo.get("contatto", {})
 es.controlla(f"[indice] contatto {[r.get(k) for k in ('titolo', 'persone', 'luogo')]}",
              [r.get(k) for k in ("titolo", "persone", "luogo")] == ["Niccolò Prova", "nic@prova.example, 0000001", "Ditta; Figli"])

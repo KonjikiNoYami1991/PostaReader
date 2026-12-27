@@ -56,12 +56,12 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.6](#whats-new-in-346)
+- [What's new in 3.4.7](#whats-new-in-347)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
   - [Search and reading](#search-and-reading)
-  - [Digital signatures (built-in P7MReader 3.3.2 engine)](#digital-signatures-built-in-p7mreader-332-engine)
+  - [Digital signatures (built-in P7MReader 3.3.3 engine)](#digital-signatures-built-in-p7mreader-333-engine)
   - [Export](#export)
   - [Interface](#interface)
   - [Accessibility (WCAG 2.2 AA / EN 301 549)](#accessibility-wcag-22-aa--en-301-549)
@@ -78,48 +78,21 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Code signing policy](#code-signing-policy)
 - [License](#license)
 
-## What's new in 3.4.6
-- **Security: stricter certificate validation.** The packages use pyhanko-certvalidator 0.33.2, the library that checks the certificates and revocation of digital signatures. The signature of a revocation list (CRL) is also checked when the list covers the certificate of its own issuer; a list signed by a party the CA has not authorised is not accepted; certificates and lists are told apart by their fingerprint, not by the signature value, which can be copied. Updating is advised if you verify digital signatures.
-- **Signature engine aligned with P7MReader 3.3.2**. The verification rules are unchanged: an outcome can differ only in the cases above.
+## What's new in 3.4.7
 
-In 3.4.5:
-- **Security: updated Chromium engine.** The email preview and the PDFs use Qt WebEngine 6.140.1, with Chromium security fixes up to 158.0.8127.89 (up to 157.0.8103.50 in 3.4.4). Everyone is advised to update.
-- **Certificate and Trusted List downloads are capped at 50 MB while downloading.** The cap used to apply only at the end, so a signed attachment with a malicious address in its certificate could fill the memory during verification.
-- **Calendars and contacts are read better.** Correct times with time zones written by Mozilla and with every Windows time-zone name; recurrences such as the 2nd Tuesday or the last Friday of the month; all-day due dates without a made-up time; Thunderbird all-day events without an extra day; iCloud mobile numbers recognised; backslashes (`\`) in text preserved.
-- **More faithful exports.** `.ics` files keep times, all-day events, task status and time-zone definitions; `.vcf` files of Zimbra and Carbonio contacts include all phone numbers, addresses, birthday, department, nickname and websites.
-- **Maildir folders** with accented and other characters show their real name (“Attività”, not “Attivit&AOA-”).
-- Already opened an archive with an earlier version? Use *Altro → Ricostruisci l'indice* (Rebuild index) to correct calendar and contacts; re-import the mail to correct Maildir folder names.
-- **Pinned library versions** in the packages (`requirements.txt`): every build uses the same ones.
-- More precise [privacy policy](PRIVACY.md) on when signature verification uses the network.
+Security and reading fixes: updating is advised for everyone.
 
-In 3.4.4:
-- **Privacy: remote content blocked.** Remote images, styles and fonts in emails (including newsletter *tracking pixels*, which tell the sender when you open the email) are no longer downloaded automatically. A bar above the preview says how many items were blocked and lets you choose: **Show in this email** (*Mostra in questa mail*) or **Always show** (*Mostra sempre*), which you can undo from the same bar (*Blocca di nuovo*). The choice also applies to *Print as PDF* and *Export PDF + attachments*. Images embedded in the email are always shown; local files and network paths referenced by emails are always blocked.
-- **JavaScript is now really disabled in the preview** (it was only disabled in PDF export).
-- New [privacy policy](PRIVACY.md) and [code signing policy](#code-signing-policy).
+- **Security: time-stamps.** A time-stamp counts as proof of time only if its issuer's certificate chains up to a trusted root. Before, a time-stamp from a made-up authority was enough to turn a document signed with a revoked or expired certificate into "Verified". **If you checked time-stamped documents with an earlier version, check them again.**
+- **Security: PEC declared, not verified.** The PEC banner is no longer green with a ✓ just because the message claims to be PEC: it says the data is declared, warns if the provider's signature is missing and shows ✗ on error receipts.
+- **Security: dangerous attachments.** The confirmation before opening now also covers `.url`, `.chm`, `.msc`, `.jnlp`, `.iso`, `.xll`, Office files with macros and more, and can no longer be bypassed with a very long name.
+- **Signatures**: outcomes no longer depend on the order of the documents, and a check made offline is repeated once the network is back; in a certified PDF, changes that are not allowed give "Not valid"; two cases of valid XML signatures wrongly reported are fixed. Engine aligned with P7MReader 3.3.3.
+- **Content that went missing**: attached messages without a name, "inline" attachments, bodies split into several parts, attachments with accents sent from a Mac and repeated "From/To" lines are now shown and exported. Accents are readable even when the encoding is missing or wrong.
+- **Complete import**: an archive with `.eml` files alongside mbox, `.msg` or `.pst` is imported in full; two messages with nearly identical names no longer overwrite each other.
+- **Index and search**: if the program is stopped during the first indexing, the index is rebuilt by itself; the text of HTML-only messages is searchable, ignoring case and accents; the list says "500 di 620 mail" when partial.
+- **Calendar and contacts**: all-day Outlook events and descriptions fixed; Italian CSV address books keep surname and company.
+- **Export**: CSV files no longer contain formulas Excel would run; the bulk save lists the attachments that failed.
 
-In 3.4.3:
-- **Windows installer and MSI**: besides the portable exe there is an **installer** (`-setup.exe`: current user without admin rights, or all users) and an **MSI package** for managed deployment (GPO, Intune, NinjaOne…). Both start faster than the portable exe and support unattended installs: see [the parameters](#windows-unattended-install-and-parameters).
-- **Always the latest version**: every release carries [`latest.json`](#always-download-the-latest-version) at a fixed address, with version, links and SHA-256 of the packages, for update scripts.
-- **Carbonio .zip exports**: a folder exported from the Carbonio 26.9+ webmail (*Export Archive*, .zip or .tgz) opens as is; loose messages go into a folder named after the file instead of "Root".
-- **macOS 14 Sonoma** is the real minimum (PyQt6 requires it), not macOS 12 as stated before.
-
-In 3.4.2:
-- **Long names on macOS and Linux**: exports and saves no longer fail with subjects or names full of accented letters, emoji or Chinese characters (the 255-byte file-name limit is now honoured).
-- **macOS system files ignored**: `._name`, `.DS_Store`, `__MACOSX` and the like, created by macOS on USB sticks, external drives, network shares (NAS) and in Finder zips, no longer show up as empty messages.
-- **Accented letters written by macOS**: folders with accented names no longer appear twice and are found by search, in existing indexes too.
-
-In 3.4.1:
-- **Fix for macOS and Linux**: messages, calendars and other files with `\` in their name (or in a folder name) now open. The `\` used to be taken for a path separator, as on Windows. If an index built with 3.4.0 contains such files, rebuild it with *Ricostruisci l'indice* (Rebuild index).
-
-In 3.4.0:
-- **New name: ZimbraViewer is now PostaReader.** The program has long read mail from Zimbra, Carbonio, Gmail, Outlook, Thunderbird and Apple: now the name says so. Indexes, preferences and the Trusted List cache of earlier versions are picked up automatically, with no re-indexing; on Linux the menu install replaces the previous one.
-- **Updated components**: packages built with **Python 3.15** and the latest libraries (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
-- On macOS and Linux, no more light line under the tabs or light scroll-bar edges with a light system theme.
-- Signature engine: **P7MReader 3.3.0**, the latest available (validation under Art. 32 eIDAS, ETSI outcome, signed ETSI TS 119 102-2 report).
-
-> This is a technical validation: PostaReader is not a qualified validation service (Art. 33 eIDAS), which only a qualified trust service provider can offer.
-
-Earlier: 3.3.0 P7MReader 3.3.0 signature engine (Art. 32 eIDAS validation, ETSI outcome and qualification, signed validation report); 3.2.2 P7MReader 3.2.1 signature engine (authentic Trusted List checked against the EU LOTL, certifier status at signing time, eIDAS qualification); 3.2.1 calendar, contacts, tasks, chats, notes and files, Carbonio and accessibility; 3.2 macOS and Linux builds. Up to 3.3.0 the program was called ZimbraViewer. Full list in the CHANGELOG at the top of the source and in the [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
+For archives already opened with an earlier version use **«Altro» → «Ricostruisci l'indice»** (rebuild the index) to search the text of HTML messages and see the recovered attachments in the list. Messages lost during an import are recovered by importing the original archive again.
 
 ## Features
 
@@ -157,9 +130,9 @@ Time zones, all-day events, recurrences (in plain words), attendees with their r
 - Selecting a folder also shows mail from **all its subfolders**.
 - Sandboxed Chromium preview (no link navigation, JavaScript off) with inline (`cid:`) images.
 - **Conversation history**: quoted/forwarded headers turned into readable separators (Outlook, Gmail, Zimbra, Thunderbird).
-- **PEC**: banner with receipt type and certification data from `daticert.xml`; the original message inside `postacert.eml` is shown directly.
+- **PEC**: banner with receipt type and certification data from `daticert.xml`, labelled as declared because the provider's signature is not verified; the original message inside `postacert.eml` is shown directly.
 
-### Digital signatures (built-in P7MReader 3.3.2 engine)
+### Digital signatures (built-in P7MReader 3.3.3 engine)
 PostaReader and [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) are sister projects that share the signature verification logic. P7MReader is dedicated to signed files only; PostaReader also applies it to email attachments.
 
 - **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.

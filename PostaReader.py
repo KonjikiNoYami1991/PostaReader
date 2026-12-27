@@ -4,6 +4,32 @@ PostaReader - Lettore locale di archivi di posta + verifica firme digitali (PyQt
 
 CHANGELOG
 ---------
+3.4.7 (2026-12-27)
+  Sicurezza: una marca temporale vale come data certa solo se il certificato di chi l'ha emessa arriva a una radice
+            attendibile. Prima bastava una marca di un'autorità inventata per far risultare «Verificato» un documento
+            firmato con un certificato revocato o scaduto.
+  Sicurezza: la conferma prima di aprire un allegato vale per altri tipi (.url, .chm, .msc, .jnlp, .iso, .xll, Office con
+            macro...) e guarda anche il nome con cui il file viene davvero scritto.
+  PEC: niente più verde e ✓ su una mail che si dichiara soltanto PEC. La fascia dice che i dati sono dichiarati e non
+            verificati, avvisa se manca la firma del gestore e mostra ✗ sulle ricevute di errore.
+  Corretto, firme: l'esito non dipende più dall'ordine dei documenti e una verifica fatta senza rete si ripete quando la
+            rete torna; in un PDF certificato le modifiche non ammesse danno «Non valido»; le firme XML con PrefixList
+            non risultano più alterate; con più marche in una firma XAdES si legge quella giusta. Motore allineato al
+            P7MReader 3.3.3.
+  Corretto, contenuti che sparivano: mail allegate senza nome, allegati «inline» con Content-ID, corpo diviso in più
+            parti, allegati con accenti spediti da un Mac, righe «Da/A» ripetute nel testo, postacert.eml in base64,
+            immagini con identificativi simili (image1, image10), accenti nelle mail con codifica mancante o errata.
+  Corretto, importazione: in un archivio con .eml e altri formati si importa tutto (mbox, .msg, .pst); due mail con nomi
+            che diventano uguali non si sovrascrivono più.
+  Corretto, indice: se il programma si blocca durante la prima indicizzazione, alla riapertura si rifà da solo; nessuna
+            mail viene più saltata in silenzio; una nota con un'emoji spezzata non ferma tutto.
+  Corretto, ricerca: trova anche il testo delle mail solo HTML e non distingue maiuscole e accenti («ATTIVITÀ» =
+            «attività»); l'elenco completo dice «500 di 620 mail». Per il testo HTML negli archivi già indicizzati serve
+            «Ricostruisci l'indice».
+  Corretto, calendario e contatti: gli eventi Outlook di un giorno intero non hanno più orario e giorno in più, le
+            descrizioni Outlook sono complete, le rubriche CSV in italiano conservano cognome e società.
+  Corretto, esportazione: nei file CSV i testi che iniziano con = + - @ non diventano formule in Excel; il salvataggio di
+            massa degli allegati elenca quelli non riusciti.
 3.4.6 (2026-12-26)
   Sicurezza: pyhanko-certvalidator 0.33.2, la libreria che convalida i certificati delle firme. La firma delle liste di
             revoca (CRL) si controlla anche quando la lista riguarda il certificato di chi l'ha emessa; una lista
@@ -206,7 +232,7 @@ ALLEGATI, POSTACERT.EML E P7M
 
 FIRME DIGITALI: IL P7MREADER INTEGRATO
 --------------------------------------
-- Motore ripreso da P7MReader 3.3.2, con le stesse regole e gli stessi esiti (Verificato / Attenzione / Non valido):
+- Motore ripreso da P7MReader 3.3.3, con le stesse regole e gli stessi esiti (Verificato / Attenzione / Non valido):
   CAdES (.p7m anche annidati, .p7s sul file accanto), PAdES (.pdf con pyhanko: integrità e modifiche dopo la firma),
   XAdES (.xml, con verifica crittografica), riepilogo FatturaPA, controfirme verificate, marca temporale verificata
   (se valida la firma si valuta a quella data), elenco dei controlli per ogni firma, nomi puliti («.pdf (1) (1).p7m» -> «.pdf»), catena di fiducia con
@@ -251,10 +277,13 @@ import re
 import io
 import csv
 import json
+import codecs
+import quopri
 import html
 import math
 import time
 import base64
+import functools
 import ssl
 import struct
 import shutil
@@ -271,6 +300,7 @@ import mimetypes
 import threading
 import subprocess
 import urllib.request
+from urllib.parse import unquote
 import email
 import email.header
 import email.parser
@@ -450,7 +480,7 @@ def prepara_webengine():
 # ==========================================
 # TEMA: PALETTE, FOGLIO DI STILE, ICONE
 # ==========================================
-VERSIONE_APP = "3.4.6"
+VERSIONE_APP = "3.4.7"
 NOME_APP = f"PostaReader {VERSIONE_APP}"
 
 C = {   # palette scura "inchiostro e lavanda"
@@ -714,8 +744,12 @@ def mostra_errore_con_copia(parent, titolo, messaggio):
 ESTENSIONI_PERICOLOSE = {
     '.exe', '.bat', '.cmd', '.com', '.scr', '.pif', '.msi', '.dll', '.cpl', '.lnk',
     '.js', '.jse', '.vbs', '.vbe', '.wsf', '.wsh', '.ps1', '.hta', '.jar', '.reg',
-    '.sh', '.bash', '.zsh', '.run', '.bin', '.appimage', '.desktop', '.deb', '.rpm', '.py', '.pl',  # Linux
-    '.app', '.command', '.tool', '.pkg', '.mpkg', '.dmg', '.workflow', '.scpt', '.applescript',    # macOS
+    '.url', '.website', '.chm', '.msc', '.xll', '.jnlp', '.appref-ms', '.application', '.settingcontent-ms', '.gadget',
+    '.msp', '.mst', '.msix', '.msixbundle', '.appx', '.appxbundle', '.appinstaller', '.scf', '.library-ms', '.search-ms',
+    '.psm1', '.psd1', '.ps1xml', '.ws', '.wsc', '.sct', '.inf', '.iso', '.img', '.vhd', '.vhdx',
+    '.docm', '.dotm', '.xlsm', '.xltm', '.xlam', '.pptm', '.ppam', '.ade', '.adp', '.mde', '.accde',   # Office con macro
+    '.sh', '.bash', '.zsh', '.run', '.bin', '.appimage', '.desktop', '.deb', '.rpm', '.py', '.pyw', '.pl',  # Linux
+    '.app', '.command', '.tool', '.pkg', '.mpkg', '.dmg', '.workflow', '.scpt', '.applescript', '.terminal',  # macOS
 }
 
 _base_temp_allegati = None
@@ -751,7 +785,42 @@ MAX_BYTE_NOME = 240
 def nfc(testo):
     """Testo in forma Unicode NFC: macOS scrive spesso i nomi di file in forma NFD ("à" = "a" + accento a parte),
     che a schermo è identica ma per confronti e ricerche è un'altra stringa."""
-    return unicodedata.normalize("NFC", str(testo or ""))
+    return unicodedata.normalize("NFC", senza_surrogati(testo))
+
+_RE_SURROGATI = re.compile("[\ud800-\udfff]")
+
+def senza_surrogati(testo):
+    """Toglie i caratteri che Python usa per i byte non decodificabili: SQLite, Qt e i file UTF-8 li rifiutano."""
+    return _RE_SURROGATI.sub("\ufffd", str(testo or ""))
+
+def testo_piatto(testo):
+    """Testo per i confronti della ricerca: niente maiuscole né accenti («PERCHÉ» = «perché» = «perche»)."""
+    testo = str(testo or "")
+    if testo.isascii():
+        return testo.lower()
+    return "".join(c for c in unicodedata.normalize("NFKD", testo) if not unicodedata.combining(c)).casefold()
+
+@functools.lru_cache(maxsize=1)
+def _varianti_lettere():
+    """{lettera base: tutte le sue forme} per gli alfabeti latini: "a" -> "AaÀàÁá..."."""
+    varianti = {}
+    for c in map(chr, (*range(0x20, 0x250), *range(0x1E00, 0x1F00))):
+        varianti[testo_piatto(c)] = varianti.get(testo_piatto(c), "") + c
+    return varianti
+
+@functools.lru_cache(maxsize=64)
+def modello_ricerca(termine):
+    """Espressione che trova il termine senza badare a maiuscole e accenti direttamente nel testo originale: molto più
+    veloce che passare da testo_piatto() il testo di migliaia di mail."""
+    forme = [_varianti_lettere().get(c, c + c.upper()) for c in testo_piatto(termine)]
+    return re.compile("".join("[" + "".join(map(re.escape, f)) + "]" for f in forme))
+
+def percorso_per_db(percorso):
+    """Percorso da salvare nell'indice: su Linux un nome non UTF-8 non può stare in una colonna di testo, si salva in byte."""
+    return os.fsencode(percorso) if _RE_SURROGATI.search(percorso) else percorso
+
+def percorso_da_db(valore):
+    return os.fsdecode(valore) if isinstance(valore, bytes) else valore
 
 # file e cartelle che macOS crea da sé su chiavette, dischi esterni, cartelle di rete (NAS) e negli zip del Finder:
 # "._nome" (AppleDouble, metadati del file "nome"), .DS_Store, __MACOSX, cestino e indici di Spotlight del volume
@@ -824,43 +893,137 @@ def e_postacert(nome):
 # allegati che la vista non mostra (anche negli indici creati dalle versioni precedenti): busta PEC e file tecnici
 FILTRO_ALLEGATI_SQL = "LOWER(nome_file) NOT IN ('postacert.eml', 'daticert.xml', 'smime.p7s')"
 
-def _percorri_parti(msg, per_esportazione):
+class _PolicyMail(email.policy.EmailPolicy):
+    """policy.default, ma un'intestazione malformata non impedisce di leggere la mail e gli 8 bit grezzi senza codifica
+    dichiarata si leggono come UTF-8 oppure Windows-1252 (posta vecchia)."""
+
+    def header_fetch_parse(self, name, value):
+        if isinstance(value, str) and _RE_SURROGATI.search(value):
+            value = _testo_da_byte(value.encode("utf-8", "surrogateescape"))
+        try:
+            return super().header_fetch_parse(name, value)
+        except Exception:
+            return " ".join(senza_surrogati(value).split())
+
+POLICY_MAIL = _PolicyMail()
+
+def _testo_da_byte(dati):
+    """Byte di codifica ignota: UTF-8 (anche con qualche byte rovinato) oppure Windows-1252."""
+    try:
+        return dati.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    testo = dati.decode("utf-8", "replace")
+    if sum(c > "\x7f" and c != "\ufffd" for c in testo) >= testo.count("\ufffd"):
+        return testo
+    try:
+        return dati.decode("cp1252")
+    except UnicodeDecodeError:
+        return dati.decode("latin-1")
+
+def messaggio_allegato(part):
+    """Messaggio contenuto in una parte: message/rfc822 (anche codificato in base64, che le regole vietano ma si trova)
+    oppure un .eml allegato come file generico. None se non si riesce a leggere."""
+    try:
+        interni = part.get_payload()
+        if not isinstance(interni, list):
+            return email.message_from_bytes(part.get_payload(decode=True) or b"", policy=POLICY_MAIL)
+        interno = interni[0]
+        codifica = str(part.get("Content-Transfer-Encoding") or "").strip().lower()
+        if codifica == "base64" and not interno.keys():
+            return email.message_from_bytes(base64.b64decode(interno.get_payload()), policy=POLICY_MAIL)
+        if codifica == "quoted-printable":
+            return email.message_from_bytes(quopri.decodestring(interno.as_bytes()), policy=POLICY_MAIL)
+        return interno
+    except Exception:
+        return None
+
+def _percorri_parti(msg, per_esportazione, tutto=False):
     """Come msg.walk(), ma senza scendere nei messaggi allegati (message/rfc822): restano un unico allegato .eml.
     Eccezione: nella vista normale si scende dentro postacert.eml, così i veri allegati della PEC restano
-    visibili e apribili; nell'esportazione, invece, il postacert.eml viene scompattato a parte."""
+    visibili e apribili; nell'esportazione, invece, il postacert.eml viene scompattato a parte.
+    tutto=True: si scende in ogni messaggio allegato (testo per la ricerca)."""
     def rec(part):
         yield part
-        if part.is_multipart():
-            if part.get_content_type() == "message/rfc822" and (per_esportazione or not e_postacert(part.get_filename())):
-                return
+        busta = e_postacert(part.get_filename())
+        if part.get_content_type() == "message/rfc822" or busta:
+            if tutto or (busta and not per_esportazione):
+                interno = messaggio_allegato(part)
+                if interno is not None:
+                    yield from rec(interno)
+        elif part.is_multipart():
             for sub in part.iter_parts():
                 yield from rec(sub)
     yield from rec(msg)
 
-def e_parte_allegato(part, per_esportazione=False):
-    """True se la parte MIME è un allegato vero (non un'immagine incorporata nel corpo).
-    postacert.eml, daticert.xml e smime.p7s sono nascosti nella vista e inclusi solo nell'esportazione (sono le prove PEC)."""
+_RE_CID = re.compile(r"""cid:([^"'\s)<>]+)""", re.I)
+
+def _cid(valore):
+    return unquote(html.unescape(str(valore or "")).strip().strip("<>"))
+
+def _tipo_immagine(part):
+    """Tipo MIME se la parte è un'immagine (anche dichiarata come file generico), altrimenti None."""
+    tipo = part.get_content_type()
+    if tipo == "application/octet-stream":
+        tipo = mimetypes.guess_type(str(part.get_filename() or ""))[0] or tipo
+    return tipo if tipo.startswith("image/") else None
+
+def _cid_citati(parti):
+    """Identificativi delle immagini che l'HTML della mail mostra davvero (src="cid:...")."""
+    if not any(p.get("Content-ID") for p in parti):
+        return set()
+    return {_cid(c) for p in parti if p.get_content_type() == "text/html" for c in _RE_CID.findall(testo_parte(p))}
+
+def _nome_allegato(part):
+    """Nome dell'allegato; "" se la parte non ne ha uno e non è un allegato (corpo della mail, contenitori)."""
     nome = part.get_filename()
-    if not nome or part.get_content_maintype() == 'multipart':
-        return False
-    if not per_esportazione and (e_postacert(nome) or e_allegato_tecnico(part, nome)):
-        return False                      # come una casella PEC: busta, daticert.xml e smime.p7s non si vedono
-    return part.get_content_disposition() == 'attachment' or not part.get('Content-ID')
+    if nome:
+        return nfc(nome)
+    tipo = part.get_content_type()
+    if tipo == "message/rfc822":                 # mail inoltrata come allegato: prende il nome dal suo oggetto
+        interno = messaggio_allegato(part)
+        oggetto = str(interno.get("Subject", "") or "") if interno is not None else ""
+        return nome_windows_sicuro(oggetto, 100, "Messaggio allegato", con_estensione=False) + ".eml"
+    if part.get_content_disposition() == "attachment" or tipo.split("/")[0] in ("application", "image", "audio", "video"):
+        return "smime.p7s" if e_allegato_tecnico(part) else "allegato" + (mimetypes.guess_extension(tipo) or "")
+    return ""
 
 def allegati_da_msg(msg, per_esportazione=False):
-    return [(part.get_filename(), part) for part in _percorri_parti(msg, per_esportazione)
-            if e_parte_allegato(part, per_esportazione)]
+    """[(nome, parte MIME)] degli allegati veri; i nomi sono in forma NFC e tutti diversi tra loro.
+    Le immagini mostrate nel corpo non compaiono; quelle con un Content-ID che il corpo non cita sì.
+    postacert.eml, daticert.xml e smime.p7s sono nascosti nella vista e inclusi solo nell'esportazione (sono le prove PEC)."""
+    parti = list(_percorri_parti(msg, per_esportazione))
+    citati = _cid_citati(parti)
+    out, visti = [], set()
+    for part in parti:
+        if part.get_content_maintype() == "multipart":
+            continue
+        nome = _nome_allegato(part)
+        if not nome:
+            continue
+        if not per_esportazione and (e_postacert(nome) or e_allegato_tecnico(part, nome)):
+            continue                          # come una casella PEC: busta, daticert.xml e smime.p7s non si vedono
+        if part.get_content_disposition() != "attachment" and _cid(part.get("Content-ID")) in citati and _tipo_immagine(part):
+            continue
+        base, ext = os.path.splitext(nome)
+        contatore = 1
+        while nome.casefold() in visti:
+            nome = f"{base} ({contatore}){ext}"
+            contatore += 1
+        visti.add(nome.casefold())
+        out.append((nome, part))
+    return out
 
 def payload_allegato(part):
     """Contenuto binario di un allegato; gestisce anche i messaggi .eml allegati (message/rfc822)."""
     if part.get_content_type() == "message/rfc822":
-        interni = part.get_payload()
-        if isinstance(interni, list) and interni:
-            try:
-                return interni[0].as_bytes()
-            except Exception:
-                return interni[0].as_bytes(policy=policy.compat32)
-        return None
+        interno = messaggio_allegato(part)
+        if interno is None:
+            return None
+        try:
+            return interno.as_bytes()
+        except Exception:
+            return interno.as_bytes(policy=policy.compat32)
     return part.get_payload(decode=True)
 
 def prefisso_data_ora(msg, data_tabella=""):
@@ -882,19 +1045,28 @@ def prefisso_data_ora(msg, data_tabella=""):
 
 
 def testo_parte(part):
-    """Testo di una parte MIME anche con charset sconosciuti o errati (es. "unknown-8bit", comune nella posta vecchia)."""
+    """Testo di una parte MIME anche con charset mancanti, sconosciuti o errati (comuni nella posta vecchia)."""
+    dati = part.get_payload(decode=True)
+    if dati is None:
+        return senza_surrogati(part.get_payload())
+    charset = (part.get_content_charset() or "").strip().lower()
+    if not charset and part.get_content_type() == "text/html":
+        m = re.search(rb"""<meta[^>]+charset\s*=\s*["']?([\w-]+)""", dati[:4096], re.I)
+        charset = m.group(1).decode("ascii", "replace").lower() if m else ""
     try:
-        return str(part.get_content())
-    except Exception:
-        dati = part.get_payload(decode=True) or b""
-        for codifica in (part.get_content_charset() or "", "utf-8", "cp1252"):
-            if not codifica:
-                continue
-            try:
-                return dati.decode(codifica)
-            except (LookupError, UnicodeDecodeError):
-                continue
-        return dati.decode("latin-1", "replace")
+        charset = codecs.lookup(charset).name if charset else "ascii"
+    except LookupError:
+        charset = "ascii"
+    if charset == "iso8859-1":
+        charset = "cp1252"                       # come i browser: chi scrive Latin-1 di solito intende Windows-1252
+    try:
+        return dati.decode(charset)
+    except UnicodeDecodeError:
+        if charset in ("ascii", "utf-8", "cp1252"):
+            return _testo_da_byte(dati) if charset != "cp1252" else dati.decode("latin-1")
+        return dati.decode(charset, "replace")
+    except LookupError:                           # «codifiche» di Python che non danno testo (base64, rot13...)
+        return _testo_da_byte(dati)
 
 def data_da_msg(msg):
     """Data della mail 'AAAA-MM-GG HH:MM' dall'intestazione Date o, se manca, dall'ultimo Received."""
@@ -997,10 +1169,16 @@ def _e_separatore_testo(riga):
         return True
     return bool(_PAROLE_SEPARATORE.search(t)) and len(t) < 90 and bool(re.match(r"^[-_=*\s]*[A-Za-z]", t) or "--" in t)
 
+def _campo_ripetuto(campi, etichetta):
+    """Un campo già letto (un altro "Da:") apre un blocco nuovo: nello stesso blocco il suo valore andrebbe perso."""
+    return _SINONIMI.get(etichetta.strip().lower()) in {_SINONIMI.get(k.strip().lower()) for k, _v in campi}
+
 def _leggi_campi_testo(righe, j):
     campi = []
     while j < len(righe):
         m = _RE_CAMPO_TXT.match(righe[j])
+        if m and _campo_ripetuto(campi, m.group(1)):
+            break
         if m:
             campi.append((m.group(1), m.group(2)))
             j += 1
@@ -1028,7 +1206,7 @@ def testo_con_storico(testo):
             out.append(blocco_intestazione(campi, titolo or "Messaggio precedente"))
             i = k
             continue
-        if titolo:                                     # separatore senza intestazioni: lo si mostra comunque
+        if titolo and _PAROLE_SEPARATORE.search(riga):  # separatore senza intestazioni: lo si mostra comunque
             out.append(blocco_attribuzione(riga.strip(" -_=>")))
             i += 1
             continue
@@ -1076,7 +1254,8 @@ def html_con_storico(h):
     # 2) sequenze "Da: ... <br> Inviato: ... <br> A: ... <br> Oggetto: ..."
     gruppi, corrente = [], []
     for m in _RE_CAMPO_HTML.finditer(h):
-        if corrente and not _RE_INTERVALLO.match(h[corrente[-1].end():m.start()]):
+        if corrente and (not _RE_INTERVALLO.match(h[corrente[-1].end():m.start()]) or
+                         _campo_ripetuto([(c.group(1), "") for c in corrente], m.group(1))):
             gruppi.append(corrente)
             corrente = []
         corrente.append(m)
@@ -1139,7 +1318,10 @@ def info_pec(msg):
             busta = part
     if not tipo and daticert is None:
         return None
-    info = {"tipo": tipo, "campi": [], "postacert": busta, "errore": ""}
+    firmata = msg.get_content_type() in ("multipart/signed", "application/pkcs7-mime", "application/x-pkcs7-mime") or \
+        any(e_allegato_tecnico(p, p.get_filename() or "-") and p.get_content_maintype() == "application"
+            and (p.get_filename() or "").strip().lower() != "daticert.xml" for p in _parti_della_busta(msg))
+    info = {"tipo": tipo, "campi": [], "postacert": busta, "errore": "", "firmata": firmata}
     if daticert:
         try:
             radice = ET.fromstring(daticert)
@@ -1161,9 +1343,16 @@ def info_pec(msg):
     return info
 
 def blocco_pec(info, testo_busta=""):
+    """Fascia PEC. I dati li dichiara la mail (intestazioni, daticert.xml) e chiunque può scriverli: finché la firma del
+    gestore non è verificata non si usano né la spunta né il verde."""
     titolo, esito = _TIPI_PEC.get(info["tipo"], ("Posta elettronica certificata", "ok"))
     if info.get("errore"):
         esito = "error"
+    if esito == "ok":
+        esito = "accento" if info.get("firmata") else "warn"
+    nota = ("Dati dichiarati dal messaggio: la firma del gestore PEC non è stata verificata." if info.get("firmata") else
+            "Manca la firma del gestore PEC: il messaggio si dichiara PEC, ma può averlo scritto chiunque.")
+    simbolo = {"error": "&#10007;", "warn": "&#9888;"}.get(esito, "&#9993;")
     colore = P[esito]
     e = html.escape
     righe = "".join(f"<tr><td style='color:{P['tenue']};font-weight:600;padding:2px 12px 2px 0;vertical-align:top;white-space:nowrap'>{e(k)}</td>"
@@ -1172,35 +1361,72 @@ def blocco_pec(info, testo_busta=""):
              if testo_busta.strip() else "")
     return (f"<div style=\"font-family:{FONT_PAGINA};background:{colore}12;border:1px solid {colore}55;border-left:4px solid {colore};"
             f"border-radius:10px;padding:12px 16px;margin:0 0 20px 0;color:{P['testo']};font-size:12.5px\">"
-            f"<div style='font-weight:700;color:{colore};font-size:13px;margin-bottom:6px'>&#10003;&nbsp; {e(titolo)}"
+            f"<div style='font-weight:700;color:{colore};font-size:13px;margin-bottom:6px'>{simbolo}&nbsp; {e(titolo)}"
             f"{' — ' + e(info['errore']) if info.get('errore') else ''}</div>"
-            f"<table style='border-collapse:collapse;font-size:12.5px'>{righe}</table>{busta}</div>")
+            f"<table style='border-collapse:collapse;font-size:12.5px'>{righe}</table>"
+            f"<div style='margin-top:6px;color:{P['tenue']};font-size:12px'>{nota}</div>{busta}</div>")
 
 # ---------- costruzione della pagina ----------
 def _immagini_cid(msg):
     immagini = {}
-    for part in msg.walk():
-        if part.get_content_maintype() == 'image' and part.get('Content-ID'):
+    for part in _percorri_parti(msg, True):
+        tipo = _tipo_immagine(part) if part.get('Content-ID') else None
+        if tipo:
             dati = part.get_payload(decode=True)
             if dati:
-                immagini[part['Content-ID'].strip().strip('<>')] = \
-                    f"data:{part.get_content_type()};base64,{base64.b64encode(dati).decode('ascii')}"
+                immagini[_cid(part['Content-ID'])] = f"data:{tipo};base64,{base64.b64encode(dati).decode('ascii')}"
     return immagini
 
+def _parti_corpo(part, radice=True):
+    """Parti di testo che formano il corpo, nell'ordine: tutte quelle di multipart/mixed (Apple Mail e altri dividono il
+    testo attorno agli allegati), una sola versione di multipart/alternative."""
+    tipo = part.get_content_type()
+    if tipo in ("text/html", "text/plain"):
+        return [part] if radice or part.get_content_disposition() != "attachment" else []
+    if not part.is_multipart() or tipo.startswith("message/"):
+        return []
+    rami = [r for r in (_parti_corpo(p, False) for p in part.iter_parts()) if r]
+    if tipo == "multipart/alternative":
+        con_html = [r for r in rami if any(p.get_content_type() == "text/html" for p in r)]
+        return con_html[-1] if con_html else rami[0] if rami else []
+    if tipo == "multipart/related":
+        return rami[0] if rami else []
+    tutte = [p for r in rami for p in r]
+    return [p for p in tutte if not p.get_filename()] or tutte[:1]     # un .txt allegato non fa parte del corpo
+
 def _corpo(msg):
-    """(tipo, testo) del corpo principale, senza scendere negli allegati (es. postacert.eml)."""
-    try:
-        parte = msg.get_body(preferencelist=('html', 'plain'))
-    except Exception:
-        parte = None
-    if parte is None:
-        for p in msg.walk():
-            if p.get_content_type() in ("text/html", "text/plain") and p.get_content_disposition() != "attachment":
-                parte = p
-                break
-    if parte is None:
-        return "plain", ""
-    return ("html" if parte.get_content_type() == "text/html" else "plain"), testo_parte(parte)
+    """(tipo, testo) del corpo, senza scendere negli allegati (es. postacert.eml)."""
+    parti = [("html" if p.get_content_type() == "text/html" else "plain", testo_parte(p)) for p in _parti_corpo(msg)]
+    if len(parti) < 2:
+        return parti[0] if parti else ("plain", "")
+    if all(t == "plain" for t, _x in parti):
+        return "plain", "\n".join(x for _t, x in parti)
+    documenti = [x for t, x in parti if t == "html"]
+    stili = "".join(x for d in documenti for x in re.findall(r"(?is)<style\b.*?</style>", d.partition("<body")[0]))
+    apertura = re.search(r"(?i)<body[^>]*>", documenti[0])
+    pezzi = [_contenuto_body(x) if t == "html" else "<div>" + "<br>".join(html.escape(x.strip()).splitlines()) + "</div>"
+             for t, x in parti]
+    return "html", (f"<html><head>{stili}</head>{apertura.group(0) if apertura else '<body>'}" +
+                    "\n".join(f"<div>{x}</div>" for x in pezzi) + "</body></html>")
+
+def testo_per_ricerca(msg):
+    """Testo di tutte le parti, compreso il messaggio originale dentro postacert.eml (PEC) e le mail allegate.
+    Dell'HTML si aggiunge il testo solo quando dice qualcosa che il testo semplice non ha già."""
+    semplici, pagine = [], []
+    for part in _percorri_parti(msg, True, tutto=True):
+        if part.get_content_disposition() == "attachment":
+            continue
+        if part.get_content_type() == "text/plain":
+            semplici.append(testo_parte(part))
+        elif part.get_content_type() == "text/html":
+            h = re.sub(r"(?is)<(style|script|head|title)\b.*?</\1\s*>|<!--.*?-->", " ", testo_parte(part))
+            pagine.append(_testo_da_html(re.sub(r"(?i)</?(?:" + _TAG_INLINE[3:-1] + r"|a)\b[^>]*>", "", h)))
+    note = {p for t in semplici for p in t.split()}
+    for t in pagine:
+        parole = t.split()
+        if sum(p not in note for p in parole) * 10 > len(parole):
+            semplici.append(" ".join(parole))
+    return "\n".join(semplici)[:300000]
 
 def _contenuto_body(documento):
     """Parte tra <body> e </body> di un documento HTML (per inserirlo dentro un'altra pagina)."""
@@ -1212,17 +1438,14 @@ def _corpo_elaborato(msg):
     tipo, testo = _corpo(msg)
     immagini = _immagini_cid(msg)
     if tipo == "html":
-        for cid, uri in immagini.items():
-            testo = testo.replace(f"cid:{cid}", uri)
+        testo = _RE_CID.sub(lambda m: immagini.get(_cid(m.group(1)), m.group(0)), testo)
         return "html", html_con_storico(testo)
     return "plain", f"<div style=\"font-family:{FONT_PAGINA};font-size:14px;line-height:1.5\">{testo_con_storico(testo)}</div>"
 
 def _messaggio_interno(part, livello):
     """Messaggio originale contenuto in postacert.eml, mostrato dentro la busta come in una casella PEC."""
-    try:
-        interno = part.get_payload()[0] if part.get_content_type() == "message/rfc822" else \
-            email.message_from_bytes(part.get_payload(decode=True) or b"", policy=policy.default)
-    except Exception:
+    interno = messaggio_allegato(part)
+    if interno is None:
         return ""
     campi = [("Da", str(interno.get('From', '') or '')), ("Data", data_da_msg(interno)), ("A", str(interno.get('To', '') or '')),
              ("Cc", str(interno.get('Cc', '') or '')), ("Oggetto", str(interno.get('Subject', '') or ''))]
@@ -1231,12 +1454,15 @@ def _messaggio_interno(part, livello):
         corpo = _contenuto_body(corpo)
     pec_interna = info_pec(interno) if livello < 2 else None
     extra = _messaggio_interno(pec_interna["postacert"], livello + 1) if pec_interna and pec_interna["postacert"] is not None else ""
-    return blocco_intestazione(campi, "Messaggio originale certificato", colore=P["ok"]) + corpo + extra
+    return blocco_intestazione(campi, "Messaggio originale contenuto nella busta PEC") + corpo + extra
 
 def costruisci_html_mail(msg, data_formattata):
+    return senza_surrogati(_pagina_mail(msg, data_formattata))
+
+def _pagina_mail(msg, data_formattata):
     """Pagina completa della mail: intestazione, eventuale fascia PEC, corpo con lo storico a separatori."""
     pec = info_pec(msg)
-    testata = intestazione_principale(msg, data_formattata, colore=P["ok"] if pec else None)
+    testata = intestazione_principale(msg, data_formattata)
     tipo, corpo = _corpo_elaborato(msg)
     if pec:
         if pec["postacert"] is not None and pec["tipo"] in ("posta-certificata", ""):
@@ -1326,9 +1552,10 @@ def e_file_mbox(percorso):
 def e_cartella_maildir(d):
     return os.path.isdir(os.path.join(d, "cur")) and os.path.isdir(os.path.join(d, "new"))
 
+def ha_indice(cartella):
+    return any(os.path.exists(os.path.join(cartella, n)) for n in (NOME_DB, NOME_DB_PRECEDENTE))
+
 def contiene_eml(cartella):
-    if os.path.exists(os.path.join(cartella, NOME_DB)) or os.path.exists(os.path.join(cartella, NOME_DB_PRECEDENTE)):
-        return True
     for _r, _d, files in percorri(cartella):
         if any(f.lower().endswith('.eml') for f in files):
             return True
@@ -1365,6 +1592,8 @@ def cerca_sorgenti(cartella):
             p = os.path.join(radice, f)
             ext = os.path.splitext(f)[1].lower()
             logica = _cartella_logica(rel)
+            if os.path.exists(p + ".meta"):
+                continue                          # file della Valigetta (Zimbra/Carbonio), non una casella da convertire
             if ext == '.emlx':
                 trovate.append(("emlx", p, logica))
             elif ext == '.msg':
@@ -1395,16 +1624,19 @@ def _cartella_logica(rel):
 def rileva_sorgente(percorso):
     """Cosa è stato aperto? -> (tipo, descrizione). tipo None = non riconosciuto."""
     if os.path.isdir(percorso):
-        if contiene_eml(percorso):
-            return "cartella_eml", "cartella di mail .eml (export Zimbra, Carbonio o simile)"
+        if ha_indice(percorso):
+            return "cartella_eml", "cartella già pronta, con il suo indice"
+        eml = contiene_eml(percorso)
         sorgenti = cerca_sorgenti(percorso)
+        if eml and not sorgenti:
+            return "cartella_eml", "cartella di mail .eml (export Zimbra, Carbonio o simile)"
         if sorgenti:
-            conta = {}
+            conta = {"eml": 1} if eml else {}
             for t, _p, _c in sorgenti:
                 conta[t] = conta.get(t, 0) + 1
             nomi = {"mbox": "caselle mbox", "emlx": "mail Apple (.emlx)", "maildir": "mail Maildir",
                     "msg": "mail Outlook (.msg)", "pst": "file Outlook (.pst/.ost)"}
-            return "cartella_da_convertire", ", ".join(f"{n} {nomi[t]}" for t, n in conta.items())
+            return "cartella_da_convertire", ", ".join("mail .eml" if t == "eml" else f"{n} {nomi[t]}" for t, n in conta.items())
         if contiene_pim(percorso):
             return "cartella_eml", "cartella con calendario, contatti o altri dati"
         return None, "nessuna mail riconoscibile nella cartella"
@@ -1936,6 +2168,7 @@ class ConvertitorePosta:
         self._numeri = {}
         self.convertite = 0
         self.errori = []
+        self.falliti = set()              # sorgenti non convertite (o solo in parte)
 
     def _cartella(self, logica):
         parti = [nome_windows_sicuro(p, 60, "Senza nome", con_estensione=False)
@@ -2100,6 +2333,7 @@ class ConvertitorePosta:
                     self.scrivi(logica or "Posta", dati)
             except Exception as e:
                 self.errori.append(f"{os.path.basename(p)}: {e}")
+                self.falliti.add(p)
             fatto += peso
             if tipo not in ("mbox", "pst") and self.convertite % 50 == 0:
                 self._avanz(a + (b - a) * fatto / tot, f"{self.convertite} mail convertite")
@@ -2109,12 +2343,33 @@ def estrai_archivio(percorso, dest, avanzamento=None, annullato=None):
     avanzamento = avanzamento or (lambda f, t: None)
     annullato = annullato or (lambda: False)
 
-    def destinazione(nome_interno):
+    assegnati = {}                                # nome nell'archivio (senza .meta) -> percorso scelto
+
+    def destinazione(nome_interno, cartella=False):
+        """Nomi diversi nell'archivio possono diventare uguali (caratteri vietati, nomi lunghi, maiuscole su Windows e Mac):
+        il secondo prende un numero, e il file .meta che lo descrive (Zimbra/Carbonio) lo segue."""
         grezze = [x for x in nome_interno.replace('\\', '/').split('/') if x not in ("", ".", "..")]
         if any(x.lower() in CARTELLE_DI_SISTEMA_MAC for x in grezze) or (grezze and e_file_di_sistema_mac(grezze[-1])):
             return None                           # metadati di macOS (zip del Finder, archivi fatti su un Mac)
+        if not grezze:
+            return None
+        meta = ".meta" if not cartella and re.search(r"[^.]\.meta$", grezze[-1], re.I) else ""
+        if meta:
+            grezze[-1] = grezze[-1][:-5]
         parti = [nome_windows_sicuro(x, 120, "_") for x in grezze]
-        return os.path.join(dest, *parti) if parti else None
+        t = os.path.join(dest, *parti)
+        if cartella:
+            return t
+        chiave = "/".join(grezze)
+        if chiave not in assegnati:
+            base, ext = os.path.splitext(t)
+            n = 1
+            while os.path.exists(t) or os.path.exists(t + ".meta"):
+                t = f"{base} ({n}){ext}"
+                n += 1
+            assegnati[chiave] = t
+        t = assegnati[chiave] + meta
+        return t if not os.path.exists(t) else percorso_libero(*os.path.split(t))    # lo stesso nome due volte
 
     if percorso.lower().endswith('.zip'):
         with zipfile.ZipFile(percorso) as z:
@@ -2122,7 +2377,7 @@ def estrai_archivio(percorso, dest, avanzamento=None, annullato=None):
             for i, v in enumerate(voci):
                 if annullato():
                     return False
-                t = destinazione(v.filename)
+                t = destinazione(v.filename, v.is_dir())
                 if t is None:
                     continue
                 if v.is_dir():
@@ -2139,7 +2394,7 @@ def estrai_archivio(percorso, dest, avanzamento=None, annullato=None):
         for i, v in enumerate(voci):
             if annullato():
                 return False
-            t = destinazione(v.name)
+            t = destinazione(v.name, v.isdir())
             if t is None:
                 continue
             if v.isdir():
@@ -2165,12 +2420,12 @@ def importa_posta(sorgente, dest, avanzamento=None, annullato=None):
         if not estrai_archivio(sorgente, dest, lambda f, t: avanzamento(f * 0.5, t), annullato):
             return False, info
         raccogli_mail_sciolte(dest, sorgente)
-        if contiene_eml(dest) or (contiene_pim(dest) and not cerca_sorgenti(dest)):
+        elenco = cerca_sorgenti(dest)            # anche accanto a dei .eml: niente mail lasciate indietro
+        if not elenco and (contiene_eml(dest) or contiene_pim(dest)):
             avanzamento(1.0, "Estrazione completata")
             return True, info
-        elenco = cerca_sorgenti(dest)
         conv.sorgenti(elenco, (0.5, 1.0))
-        for _t, p, _l in elenco:                 # le copie estratte già convertite non servono più
+        for p in {p for _t, p, _l in elenco} - conv.falliti if not annullato() else ():   # copie già convertite
             try:
                 os.remove(p)
             except OSError:
@@ -2178,7 +2433,10 @@ def importa_posta(sorgente, dest, avanzamento=None, annullato=None):
         _rimuovi_cartelle_vuote(dest)
     elif os.path.isdir(sorgente):
         info["tipo"] = "cartella"
-        conv.sorgenti(cerca_sorgenti(sorgente), (0.0, 0.95))
+        elenco = cerca_sorgenti(sorgente)
+        eml = cerca_eml(sorgente, {p for _t, p, _l in elenco})     # prima di scrivere: «dest» può stare dentro «sorgente»
+        conv.sorgenti(elenco, (0.0, 0.8))
+        copia_eml(sorgente, eml, dest, conv, annullato)
         copia_file_pim(sorgente, dest, conv)
     else:
         tipo, _d = rileva_sorgente(sorgente)
@@ -2239,6 +2497,27 @@ def raccogli_mail_sciolte(dest, archivio):
         except OSError:
             pass
 
+
+def cerca_eml(cartella, esclusi=()):
+    return [p for r, _d, files in percorri(cartella) for f in sorted(files) if f.lower().endswith(".eml")
+            for p in [os.path.join(r, f)] if p not in esclusi]
+
+def copia_eml(sorgente, elenco, dest, conv, annullato):
+    """Mail già in formato .eml di una cartella che contiene anche caselle da convertire: stesse sottocartelle."""
+    radice = nome_windows_sicuro(os.path.basename(os.path.abspath(sorgente)), 80, "Posta", con_estensione=False)
+    for p in elenco:
+        if annullato():
+            return
+        parti = [nome_windows_sicuro(x, 120, "_") for x in percorso_relativo(p, sorgente).split('/')]
+        if len(parti) == 1:
+            parti.insert(0, radice)
+        try:
+            d = os.path.join(dest, *parti[:-1])
+            os.makedirs(d, exist_ok=True)
+            shutil.copy2(p, percorso_libero(d, parti[-1]))
+            conv.convertite += 1
+        except OSError as e:
+            conv.errori.append(f"{os.path.basename(p)}: {e}")
 
 def copia_file_pim(sorgente, dest, conv=None):
     """Copia nella cartella pronta calendario, rubrica, attività, note e chat trovati nella cartella d'origine."""
@@ -2837,7 +3116,7 @@ def _contatto_da_vcard(prop, cartella):
 
 # ---------- CSV dei contatti (Google, Outlook, Apple, generici) ----------
 def _norm(s):
-    return re.sub(r'[^a-z0-9]+', ' ', s.lower()).strip()
+    return re.sub(r'[^a-z0-9]+', ' ', testo_piatto(s)).strip()
 
 
 def elementi_csv_contatti(dati, cartella=""):
@@ -2850,17 +3129,21 @@ def elementi_csv_contatti(dati, cartella=""):
     if len(righe) < 2:
         return []
     intest = [_norm(h) for h in righe[0]]
-    col_email = [i for i, h in enumerate(intest) if ("mail" in h) and ("type" not in h and "tipo" not in h and "label" not in h)]
+    col_email = [i for i, h in enumerate(intest) if ("mail" in h or "posta elettronica" in h) and ("type" not in h and "tipo" not in h and "label" not in h)]
     col_nome = [i for i, h in enumerate(intest) if h in ("name", "nome", "display name", "full name", "nome visualizzato",
                                                           "nome completo", "fn")]
     col_primo = [i for i, h in enumerate(intest) if h in ("given name", "first name", "nome", "nome di battesimo")]
     col_cognome = [i for i, h in enumerate(intest) if h in ("family name", "last name", "cognome", "surname")]
+    if col_cognome and not any(intest[i] in ("given name", "first name", "nome di battesimo") for i in col_primo):
+        col_primo = [i for i, h in enumerate(intest) if h in ("nome", "name")]       # «Nome» accanto a «Cognome»
+    if col_cognome:
+        col_nome = [i for i in col_nome if i not in col_primo]
     if not col_email or not (col_nome or col_primo or col_cognome):
         return []
     col_tel = [i for i, h in enumerate(intest) if ("phone" in h or "telefono" in h or "cellulare" in h or "mobile" in h)
                and "type" not in h and "label" not in h]
     col_org = [i for i, h in enumerate(intest) if h in ("organization 1 name", "organization name", "company", "azienda",
-                                                         "società", "societa", "organizzazione")]
+                                                         "societa", "organizzazione")]
     col_ruolo = [i for i, h in enumerate(intest) if h in ("organization 1 title", "job title", "title", "ruolo", "posizione")]
     col_note = [i for i, h in enumerate(intest) if h in ("notes", "note")]
     out = []
@@ -3072,7 +3355,7 @@ def _contatto_zimbra(fld, cartella):
 def _ics_da_mime(dati):
     """Parte text/calendar di un messaggio MIME (inviti Zimbra .appt/.task, inviti allegati)."""
     try:
-        msg = email.message_from_bytes(dati, policy=policy.default)
+        msg = email.message_from_bytes(dati, policy=POLICY_MAIL)
         for part in msg.walk():
             if part.get_content_type() in ("text/calendar", "application/ics"):
                 payload = part.get_payload(decode=True)
@@ -3252,7 +3535,8 @@ def tipo_classe_outlook(classe):
 
 
 def _ics_escape(v):
-    return str(v or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    v = str(v or "").replace("\r\n", "\n").replace("\r", "\n")
+    return v.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _ics_dt(dt):
@@ -3288,7 +3572,7 @@ def ics_da_campi(tipo, titolo, inizio=None, fine=None, luogo="", descrizione="",
 
 def vcf_da_campi(nome, nome_proprio="", cognome="", emails=(), telefoni=(), azienda="", ruolo="", note="",
                  indirizzi=(), sito="", reparto="", soprannome="", compleanno=""):
-    esc = lambda v: str(v or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    esc = _ics_escape                            # stesse regole nei due formati
     righe = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{esc(nome)}", f"N:{esc(cognome)};{esc(nome_proprio)};;;"]
     righe += [f"EMAIL;TYPE=INTERNET:{esc(x)}" for x in emails if x]
     righe += [f"TEL;TYPE={t}:{esc(x)}" for t, x in telefoni if x]
@@ -3311,6 +3595,23 @@ def vcf_da_campi(nome, nome_proprio="", cognome="", emails=(), telefoni=(), azie
 _RE_EMAIL = re.compile(r'^[^@\s<>"]+@[^@\s<>"]+\.[A-Za-z]{2,}$')
 
 
+def _outlook_giorno(dt):
+    """Giorno di una data «senza ora» di Outlook: la mezzanotte locale di chi l'ha scritta salvata in UTC (oppure la
+    mezzanotte UTC). Il giorno giusto è quello la cui mezzanotte è più vicina, in qualunque fuso si legga."""
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc)
+    return (dt + timedelta(hours=12)).date()
+
+
+def _outlook_giorno_intero(dichiarato, inizio, fine):
+    """dichiarato: proprietà «tutto il giorno» (0x8215), None nei .pst, dove le proprietà con nome non si riconoscono:
+    lì vale come giorno intero un evento da mezzanotte a mezzanotte (ora di questo computer)."""
+    if dichiarato is not None or fine is None or fine <= inizio:
+        return bool(dichiarato)
+    return all((d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone().strftime("%H%M%S") == "000000"
+               for d in (inizio, fine))
+
+
 def pim_outlook(tipo, prop_str, prop_data, prop_nominate, oggetto, corpo):
     """File .ics/.vcf per un elemento Outlook. prop_str/prop_data: {id MAPI: valore}; prop_nominate: {LID: valore}
     delle proprietà con nome (quando note). -> (estensione, byte)."""
@@ -3331,11 +3632,18 @@ def pim_outlook(tipo, prop_str, prop_data, prop_nominate, oggetto, corpo):
     inizio = prop_nominate.get(0x820D) or prop_nominate.get(0x8104) or prop_data.get(0x0060)
     fine = prop_nominate.get(0x820E) or prop_nominate.get(0x8105) or prop_data.get(0x0061)
     luogo = prop_nominate.get(0x8208) or ""
+    giorno_intero = tipo == "evento" and inizio is not None and _outlook_giorno_intero(prop_nominate.get(0x8215), inizio, fine)
+    if giorno_intero:
+        inizio = _outlook_giorno(inizio)
+        fine = max(inizio, _outlook_giorno(fine) - timedelta(days=1)) if fine else inizio     # Outlook: fine esclusa
     completata = prop_nominate.get(0x811C) if tipo == "attivita" else None
     if tipo == "attivita" and prop_nominate.get(0x8105):
         inizio = prop_nominate.get(0x8105)
+    if tipo == "attivita" and inizio is not None:
+        inizio, giorno_intero = _outlook_giorno(inizio), True      # le scadenze di Outlook sono date, senza ora
     return ".ics", ics_da_campi(tipo, oggetto or "(senza titolo)", inizio, fine, luogo if isinstance(luogo, str) else "",
-                                corpo or "", completata=bool(completata) if completata is not None else None)
+                                corpo or "", completata=bool(completata) if completata is not None else None,
+                                giorno_intero=giorno_intero)
 
 
 # ---------- dispatcher: tutti gli elementi di un file ----------
@@ -3430,6 +3738,14 @@ _TELEFONI_VCF = (("Telefono", "VOICE"), ("Cellulare", "CELL"), ("Telefono lavoro
 _INDIRIZZI_VCF = (("Indirizzo", "OTHER"), ("Indirizzo casa", "HOME"), ("Indirizzo lavoro", "WORK"), ("Altro indirizzo", "OTHER"))
 
 
+def cella_csv(v):
+    """Testo di una cella CSV: Excel eseguirebbe come formula quello che inizia con = + - @, e nomi e oggetti li scrive chi
+    ha creato il documento. L'apostrofo davanti lo lascia testo; numeri e telefoni ("+39 06...") restano come sono."""
+    if isinstance(v, str) and (v[:1] in ("=", "@", "\t", "\r") or v[:1] in ("+", "-") and not re.fullmatch(r"[+-][\d\s().,/-]*", v)):
+        return "'" + v
+    return v
+
+
 def esporta_elementi(elementi, percorso):
     """Salva gli elementi scelti: .ics (eventi/attività/note), .vcf (contatti) o .csv (qualsiasi tipo)."""
     if percorso.lower().endswith(".csv"):
@@ -3437,10 +3753,11 @@ def esporta_elementi(elementi, percorso):
             w = csv.writer(f, delimiter=";")
             w.writerow(["Tipo", "Titolo", "Inizio", "Fine", "Luogo", "Persone", "Cartella", "Dettagli", "Descrizione"])
             for e in elementi:
-                w.writerow([NOMI_TIPI_PIM.get(e["tipo"], e["tipo"]), e.get("titolo", ""), e.get("inizio", ""),
+                w.writerow([cella_csv(x) for x in (
+                            NOMI_TIPI_PIM.get(e["tipo"], e["tipo"]), e.get("titolo", ""), e.get("inizio", ""),
                             e.get("fine", ""), e.get("luogo", ""), e.get("persone", ""), e.get("cartella", ""),
                             " | ".join(f"{k}: {str(v).replace(chr(10), ', ')}" for k, v in e.get("campi", [])),
-                            e.get("descrizione", "")])
+                            e.get("descrizione", ""))])
         return
     if percorso.lower().endswith(".vcf"):
         with open(percorso, "wb") as f:
@@ -3483,7 +3800,7 @@ def esporta_elementi(elementi, percorso):
         f.write("\r\n".join(righe))
 
 # ==========================================
-# FIRME DIGITALI - MOTORE DEL P7MREADER 3.3.2 (integrato)
+# FIRME DIGITALI - MOTORE DEL P7MREADER 3.3.3 (integrato)
 # Codice ripreso da "P7MReader v3.py": CAdES (.p7m, .p7s), PAdES (.pdf), XAdES (.xml), riepilogo FatturaPA, report.
 # Stesse regole e stessi esiti (Verificato / Attenzione / Non valido); impostazioni lette da
 # %APPDATA%\P7MReader\impostazioni.json. Differenze: lavora sui byte (anche degli allegati delle mail),
@@ -3536,7 +3853,7 @@ except Exception:
 for _nome_log in ("pyhanko", "pyhanko_certvalidator"):      # gli esiti li gestisce il programma: niente traceback sul log
     logging.getLogger(_nome_log).setLevel(logging.CRITICAL)
 
-MOTORE_FIRME = "motore P7MReader 3.3.2"
+MOTORE_FIRME = "motore P7MReader 3.3.3"
 APP_NAME = "PostaReader"
 APP_VERSION = VERSIONE_APP
 LINGUA = "it"
@@ -4243,6 +4560,11 @@ def carica_tsl(online: bool):
     return [], {}, T("Trusted List AgID non disponibile (nessuna rete e nessuna copia locale valida)"), "\n".join(rifiuti)
 
 
+# secondi in cui si riusa un esito che la rete assente puo' aver peggiorato (server muto, certificato non scaricato): basta a
+# non ripetere le attese su mille file dello stesso firmatario, ma quando la rete torna la verifica si rifa' davvero
+DURATA_ESITI_PROVVISORI = 30
+
+
 class ArchivioFiducia:
     """Radici attendibili: Trusted List AgID (eIDAS) + archivio di sistema + CA aggiunte dall'utente."""
 
@@ -4390,15 +4712,16 @@ class ArchivioFiducia:
         return [], None
 
     def scarica(self, url: str) -> Optional[bytes]:
-        if url in self.cache_http:
-            return self.cache_http[url]
+        dati, scade = self.cache_http.get(url, (None, 0))
+        if dati is not None or time.monotonic() < scade:
+            return dati
         dati = None
         if url.lower().startswith(("http://", "https://")):
             try:
                 dati = _scarica_url(url, timeout=6)
             except Exception:
                 dati = None
-        self.cache_http[url] = dati
+        self.cache_http[url] = (dati, time.monotonic() + DURATA_ESITI_PROVVISORI)
         return dati
 
     @staticmethod
@@ -4757,6 +5080,10 @@ async def verifica_marca(token, dati_marcati: Optional[bytes]) -> Tuple[Optional
         peggiore = next((c for c in controlli if c.stato == "error"), None)
         if peggiore is not None:
             return False, quando, tsa, T("certificato TSA non attendibile: {motivo}", motivo=peggiore.dettaglio)
+        if not any(c.nome == T("Catena di fiducia") and c.stato == "ok" for c in controlli):
+            # senza una catena fino a una radice attendibile chiunque potrebbe scrivere la data che vuole: niente data certa
+            motivo = next((c.dettaglio for c in controlli if c.stato == "warn"), T("sconosciuto"))
+            return None, quando, tsa, T("certificato TSA non attendibile: {motivo}", motivo=motivo)
         if any(c.codice == "qualificazione" and c.stato == "ok" for c in controlli):
             return True, quando, tsa, T("marca temporale qualificata eIDAS emessa da {tsa} il {data}", tsa=tsa or "TSA", data=fmt_dt(quando))
         return True, quando, tsa, T("marca valida emessa da {tsa} il {data}", tsa=tsa or "TSA", data=fmt_dt(quando))
@@ -5117,15 +5444,19 @@ async def valida_certificato(cert, certs_busta, momento_firma, marca=None, tsa=F
         moment = momento_firma
     else:
         moment = None
-    chiave = (hashlib.sha256(cert.dump()).hexdigest(), moment.isoformat() if moment else "", bool(IMP["revoca"]), bool(marca), tsa)
+    # anche i certificati della busta: la catena puo' dipendere dagli intermedi che un file contiene e un altro no
+    busta = frozenset(hashlib.sha256(c.dump()).digest() for c in certs_busta)
+    chiave = (hashlib.sha256(cert.dump()).hexdigest(), moment.isoformat() if moment else "", bool(IMP["revoca"]), bool(marca), tsa, busta)
     async with ARCHIVIO.lock_chiave(chiave):
-        if chiave in ARCHIVIO.cache_validazione:
-            prima, dopo, extra, valido = ARCHIVIO.cache_validazione[chiave]
+        if chiave in ARCHIVIO.cache_validazione and time.monotonic() < ARCHIVIO.cache_validazione[chiave][4]:
+            prima, dopo, extra, valido, _scade = ARCHIVIO.cache_validazione[chiave]
         else:
             prima, dopo, extra, valido = await _valida_cert_reale(cert, certs_busta, momento_firma, moment, marca, tsa)
             if len(ARCHIVIO.cache_validazione) > 3000:
                 ARCHIVIO.cache_validazione.clear()
-            ARCHIVIO.cache_validazione[chiave] = (prima, dopo, extra, valido)
+            certo = valido and not any(x.stato == "warn" for x in dopo)      # il resto puo' dipendere dalla rete assente
+            ARCHIVIO.cache_validazione[chiave] = (prima, dopo, extra, valido,
+                                                  float("inf") if certo else time.monotonic() + DURATA_ESITI_PROVVISORI)
     if not valido:
         return [Controllo(x.nome, x.stato, x.dettaglio, x.codice) for x in prima]
     # la Trusted List si valuta alla data piu' affidabile: marca verificata, poi data dichiarata, poi oggi
@@ -5532,6 +5863,8 @@ def descrivi_modifiche(status) -> Tuple[str, str]:
     if cov == 'ENTIRE_REVISION':
         if lvl in (None, 'NONE'):
             return "ok", T("Documento non modificato dopo la firma")
+        if getattr(status, 'docmdp_ok', None) is False:
+            return "error", T("Il documento contiene modifiche che il firmatario non ha ammesso")
         if lvl in ('LTA_UPDATES', 'FORM_FILLING', 'ANNOTATIONS'):
             etichette = {'LTA_UPDATES': T("aggiornamenti di validazione a lungo termine"),
                          'FORM_FILLING': T("compilazione di moduli"), 'ANNOTATIONS': T("annotazioni")}
@@ -5735,8 +6068,18 @@ def _parser_xml():
     return etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=True, remove_blank_text=False)
 
 
-def _c14n(nodo, alg: str) -> bytes:
-    return etree.tostring(nodo, method="c14n", exclusive="xml-exc-c14n" in alg, with_comments=alg.endswith("WithComments"))
+def _prefissi_c14n(metodo) -> Optional[List[str]]:
+    """PrefixList di InclusiveNamespaces (exc-c14n): prefissi da trattare come nella forma canonica inclusiva."""
+    for e in (metodo if metodo is not None else []):
+        if isinstance(e.tag, str) and _loc(e.tag) == "InclusiveNamespaces":
+            return e.get("PrefixList", "").split() or None
+    return None
+
+
+def _c14n(nodo, alg: str, prefissi: Optional[List[str]] = None) -> bytes:
+    esclusiva = "xml-exc-c14n" in alg
+    return etree.tostring(nodo, method="c14n", exclusive=esclusiva, with_comments=alg.endswith("WithComments"),
+                          inclusive_ns_prefixes=prefissi if esclusiva else None)
 
 
 def _togli_nodo(el):
@@ -5784,6 +6127,7 @@ def _verifica_riferimento(rif, sig_indice: int, dati: bytes) -> Tuple[Optional[b
             return False, T("elemento «{id}» firmato non trovato", id=ident), False
         nodo, copre = ids[ident], ids[ident] is radice
     c14n_alg = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+    prefissi = None
     trasf = rif.find(_DS + "Transforms")
     for t in (trasf if trasf is not None else []):
         if not isinstance(t.tag, str):
@@ -5792,7 +6136,7 @@ def _verifica_riferimento(rif, sig_indice: int, dati: bytes) -> Tuple[Optional[b
         if alg.endswith("#enveloped-signature"):
             _togli_nodo(firma)
         elif "c14n" in alg:
-            c14n_alg = alg
+            c14n_alg, prefissi = alg, _prefissi_c14n(t)
         elif alg.endswith("REC-xpath-19991116") or alg.endswith("xmldsig-filter2"):
             testo = " ".join((x.text or "") for x in t if isinstance(x.tag, str))
             if "Signature" not in testo or not ("not(" in testo or any(x.get("Filter") == "subtract" for x in t if isinstance(x.tag, str))):
@@ -5805,8 +6149,10 @@ def _verifica_riferimento(rif, sig_indice: int, dati: bytes) -> Tuple[Optional[b
     algo = _alg_hash_xml(dm.get("Algorithm", "")) if dm is not None else None
     if algo is None or dv is None:
         return None, T("algoritmo di impronta non supportato"), False
-    calcolata = hashlib.new(algo, _c14n(nodo, c14n_alg)).digest()
+    calcolata = hashlib.new(algo, _c14n(nodo, c14n_alg, prefissi)).digest()
     if calcolata != base64.b64decode("".join((dv.text or "").split())):
+        if "#default" in (prefissi or ()):         # lxml non applica questo prefisso: differenza forse solo di forma
+            return None, T("trasformazione non supportata ({alg})", alg="PrefixList #default"), copre
         return False, T("l'impronta del riferimento «{uri}» non corrisponde: documento alterato", uri=uri or T("documento")), copre
     return True, "", copre
 
@@ -5832,7 +6178,7 @@ def verifica_xmldsig(firma, radice, dati: bytes, cert) -> Tuple[Optional[bool], 
             copre = copre or c
         c14n_alg = si.find(_DS + "CanonicalizationMethod").get("Algorithm", "")
         alg_uri = si.find(_DS + "SignatureMethod").get("Algorithm", "")
-        canonico = _c14n(si, c14n_alg)
+        canonico = _c14n(si, c14n_alg, _prefissi_c14n(si.find(_DS + "CanonicalizationMethod")))
         valore = base64.b64decode("".join((sv.text or "").split()))
         chiave = serialization.load_der_public_key(cert['tbs_certificate']['subject_public_key_info'].dump())
         nome_h = next((n for n in ("sha3-256", "sha3-384", "sha3-512", "sha224", "sha256", "sha384", "sha512", "sha1") if n in alg_uri.lower()), None)
@@ -5933,13 +6279,14 @@ async def analizza_xml(ris: RisultatoDoc, dati: bytes, valida: bool = True):
         fi.controlli.append(legame)
         msg_marca = ""
         for e in firma.iter():
-            if isinstance(e.tag, str) and _loc(e.tag) == "EncapsulatedTimeStamp" and e.text:
+            if isinstance(e.tag, str) and _loc(e.tag) == "EncapsulatedTimeStamp" and e.text and \
+                    any(_loc(x.tag) == "SignatureTimeStamp" for x in e.iterancestors()):   # non le marche di contenuto o d'archivio
                 try:
                     token = cms.ContentInfo.load(base64.b64decode("".join(e.text.split())))
                     cm = next((x for x in e.getparent() if isinstance(x.tag, str) and _loc(x.tag) == "CanonicalizationMethod"), None)
                     alg = cm.get("Algorithm", "") if cm is not None else ""
                     sv = firma.find(_DS + "SignatureValue")
-                    fi.marca_valida, istante, fi.marca_tsa, msg_marca = await verifica_marca(token, _c14n(sv, alg))
+                    fi.marca_valida, istante, fi.marca_tsa, msg_marca = await verifica_marca(token, _c14n(sv, alg, _prefissi_c14n(cm)))
                     fi.marca_temporale = istante
                 except Exception as ex:
                     fi.marca_valida, msg_marca = None, f"marca non leggibile ({type(ex).__name__})"
@@ -6004,10 +6351,10 @@ def esporta_csv(risultati: List[RisultatoDoc], path: str):
             base = [r.nome, r.percorso, r.formato, r.dimensione, r.sha256, etichetta_doc(r), r.esito,
                     ETICHETTA_ESTRAZIONE[r.estr_esito] if r.estr_esito else "", r.estr_dettaglio, len(r.firme)]
             if not r.firme:
-                w.writerow(base + [""] * 22)
+                w.writerow([cella_csv(x) for x in base] + [""] * 22)
             for fi in r.firme:
                 qualif = next((c.dettaglio for c in fi.controlli if c.codice == "qualificazione"), "")
-                w.writerow(base + [T(fi.tipo), fi.firmatario, fi.identificativo, fi.organizzazione, fmt_data(fi.data_firma),
+                w.writerow([cella_csv(x) for x in base + [T(fi.tipo), fi.firmatario, fi.identificativo, fi.organizzazione, fmt_data(fi.data_firma),
                                    fmt_ora(fi.data_firma) if fi.data_firma else "", fi.fonte_data,
                                    fmt_dt(fi.marca_temporale) if fi.marca_temporale else "",
                                    {True: T("sì"), False: T("no"), None: ""}[fi.marca_valida],
@@ -6016,7 +6363,7 @@ def esporta_csv(risultati: List[RisultatoDoc], path: str):
                                    qualif, f"{etichetta_firma(fi)} - {fi.esito}",
                                    " | ".join(f"{c.nome}: {c.dettaglio}" for c in fi.controlli),
                                    fi.indicazione, fi.sotto_indicazione, fi.qualifica, fi.articolo, fi.conclusione,
-                                   " | ".join(f"{r.codice.replace('art32.', '')}) {STATO_CONTROLLO[r.stato]}: {r.nome}" for r in fi.requisiti)])
+                                   " | ".join(f"{r.codice.replace('art32.', '')}) {STATO_CONTROLLO[r.stato]}: {r.nome}" for r in fi.requisiti)]])
 
 
 AVVERTENZA_CONVALIDA = T("Convalida tecnica eseguita secondo i requisiti dell'art. 32 (e 32 bis, 40) del Regolamento (UE) 910/2014 "
@@ -6511,6 +6858,11 @@ def estensione_effettiva(nome):
     """Estensione vera di un allegato: per 'programma.exe (1).p7m' è '.exe' (serve al controllo di sicurezza)."""
     return os.path.splitext(pulisci_nome_file_globale(nome).lower())[1]
 
+def e_pericoloso(*nomi):
+    """Vale anche il nome con cui il file viene scritto e aperto: accorciandolo o ripulendolo l'estensione può cambiare."""
+    return any(x in ESTENSIONI_PERICOLOSE for n in nomi
+               for x in (estensione_effettiva(n), estensione_effettiva(nome_windows_sicuro(n, 150, "allegato"))))
+
 def salva_allegato_con_p7m(cartella, nome, dati, max_len=150):
     """Salva un allegato. Se è un .p7m conserva SEMPRE il file firmato originale e salva accanto il documento
     estratto. Restituisce (percorso del documento salvato, True se era un p7m estratto)."""
@@ -6637,6 +6989,7 @@ class AttachmentExtractorWorker(QThread):
         super().__init__()
         self.id_spuntati_con_path = id_spuntati_con_path
         self.dir_dest = dir_dest
+        self.errori = []                     # "mail / allegato: motivo", da mostrare alla fine
         self._is_cancelled = False
         
     def cancel(self):
@@ -6650,22 +7003,30 @@ class AttachmentExtractorWorker(QThread):
         for i, data in enumerate(self.id_spuntati_con_path):
             if self._is_cancelled: break
             eml_path = data[1]
-            if not os.path.exists(eml_path): 
+            nome_mail = os.path.basename(eml_path)
+            if not os.path.exists(eml_path):
+                self.errori.append(f"{nome_mail}: file della mail non trovato")
                 self.progress.emit(i + 1, totale)
                 continue
             
             try:
                 with open(eml_path, 'rb') as f:
-                    msg = email.message_from_binary_file(f, policy=policy.default)
-                    for nome_originale, part in allegati_da_msg(msg):
-                        if nome_originale:
-                            payload = payload_allegato(part)
-                            if payload:
-                                salva_allegato_con_p7m(self.dir_dest, nome_originale, payload)
-                                estratti_totali += 1
-            except Exception:
-                pass
-                
+                    msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
+                oggetto = " ".join(str(msg.get('Subject', '') or '').split())
+                nome_mail = f"«{oggetto[:60]}»" if oggetto else nome_mail
+                for nome, part in allegati_da_msg(msg):
+                    try:
+                        payload = payload_allegato(part)
+                        if not payload:
+                            self.errori.append(f"{nome_mail} / {nome}: allegato vuoto o non leggibile")
+                            continue
+                        salva_allegato_con_p7m(self.dir_dest, nome, payload)
+                        estratti_totali += 1
+                    except Exception as e:
+                        self.errori.append(f"{nome_mail} / {nome}: {e}")
+            except Exception as e:
+                self.errori.append(f"{nome_mail}: {type(e).__name__}: {e}")
+
             if (i + 1) % step == 0:
                 self.progress.emit(i + 1, totale)
                 
@@ -6682,6 +7043,7 @@ class IndexerWorker(QThread):
         self.root_dir = root_dir
         self.db_path = db_path
         self.solo_pim = solo_pim             # vecchio indice: si leggono solo calendario, rubrica e altri dati
+        self.errore = ""                     # indicizzazione interrotta da un errore: l'indice precedente resta com'era
         self._is_cancelled = False
         # nomi delle cartelle di sistema (Zimbra, Outlook, Thunderbird, Maildir...) in italiano
         self.mappa_traduzioni = {
@@ -6696,10 +7058,18 @@ class IndexerWorker(QThread):
         self._is_cancelled = True
 
     def run(self):
+        try:
+            self._crea_indice()
+        except _Annullato:
+            pass                                  # la transazione è stata annullata: l'indice precedente resta intatto
+        except Exception as e:
+            self.errore = f"{type(e).__name__}: {e}"
+        self.finished.emit()                      # sempre, anche se annullato: chi ascolta guarda _is_cancelled ed errore
+
+    def _crea_indice(self):
         eml_files, pim_files = [], []
         for root, dirs, files in percorri(self.root_dir):
             if self._is_cancelled:
-                self.finished.emit()
                 return
             for file in files:
                 if file.lower().endswith('.eml'):
@@ -6709,24 +7079,19 @@ class IndexerWorker(QThread):
                     pim_files.append(os.path.join(root, file))
 
         totale = len(eml_files) + len(pim_files)
-        if totale == 0 or self._is_cancelled:
-            self.finished.emit()
+        if totale == 0:
             return
-
         step = max(1, totale // 100)
-
         conn = sqlite3.connect(self.db_path)
         try:
             with conn:
                 if not self.solo_pim:
                     self._indicizza(conn, eml_files, totale, step)
                 self._indicizza_pim(conn, pim_files, len(eml_files), totale, step)
-        except _Annullato:
-            pass                                  # la transazione è stata annullata: l'indice precedente resta intatto
-        conn.close()
-        if not self._is_cancelled:
-            self.progress.emit(totale, totale)
-        self.finished.emit()                      # sempre, anche se annullato: chi ascolta guarda _is_cancelled
+                conn.execute(f"PRAGMA user_version = {INDICE_COMPLETO}")    # nella stessa transazione: o tutto o niente
+        finally:
+            conn.close()
+        self.progress.emit(totale, totale)
 
     def _indicizza_pim(self, conn, pim_files, gia, totale, step):
         conn.execute("DELETE FROM elementi")
@@ -6734,21 +7099,31 @@ class IndexerWorker(QThread):
             if self._is_cancelled:
                 raise _Annullato()
             for e, rel in elementi_da_file(path, self.root_dir):
-                extra = ""
-                campi = dict(e.get("campi", []))
-                if e["tipo"] == "attivita":
-                    extra = campi.get("Stato", "")
-                elif e["tipo"] == "file":
-                    extra = campi.get("Dimensione", "")
-                elif e["tipo"] == "chat":
-                    extra = campi.get("Messaggi", "")
-                conn.execute("INSERT INTO elementi (tipo, cartella, titolo, inizio, fine, luogo, persone, extra, testo, "
-                             "file_path, dati) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                             (e["tipo"], e.get("cartella") or NOMI_TIPI_PIM.get(e["tipo"], ""), e["titolo"],
-                              e.get("inizio", ""), e.get("fine", ""), e.get("luogo", ""), e.get("persone", ""), extra,
-                              _testo_ricerca(e), rel, json.dumps(e, ensure_ascii=False, default=str)))
+                try:
+                    self._scrivi_elemento(conn, e, rel)
+                except sqlite3.OperationalError:
+                    raise                         # disco pieno, indice bloccato: non è colpa dell'elemento
+                except Exception:
+                    continue                      # un elemento rovinato non ferma gli altri
             if (gia + i) % step == 0:
                 self.progress.emit(gia + i, totale)
+
+    @staticmethod
+    def _scrivi_elemento(conn, e, rel):
+        extra = ""
+        campi = dict(e.get("campi", []))
+        if e["tipo"] == "attivita":
+            extra = campi.get("Stato", "")
+        elif e["tipo"] == "file":
+            extra = campi.get("Dimensione", "")
+        elif e["tipo"] == "chat":
+            extra = campi.get("Messaggi", "")
+        testi = [e["tipo"], e.get("cartella") or NOMI_TIPI_PIM.get(e["tipo"], ""), e["titolo"], e.get("inizio", ""),
+                 e.get("fine", ""), e.get("luogo", ""), e.get("persone", ""), extra, _testo_ricerca(e)]
+        conn.execute("INSERT INTO elementi (tipo, cartella, titolo, inizio, fine, luogo, persone, extra, testo, "
+                     "file_path, dati) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     [senza_surrogati(t) for t in testi] +
+                     [percorso_per_db(rel), senza_surrogati(json.dumps(e, ensure_ascii=False, default=str))])
 
     def _indicizza(self, conn, eml_files, totale, step):
         if True:
@@ -6781,30 +7156,27 @@ class IndexerWorker(QThread):
 
                 try:
                     with open(path, 'rb') as f:
-                        msg = email.message_from_binary_file(f, policy=policy.default)
+                        msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
 
                     mittente = str(msg.get('From', ''))
                     destinatario = str(msg.get('To', ''))
                     oggetto = str(msg.get('Subject', '(Nessun oggetto)'))
 
-                    # testo di tutte le parti testuali, compreso il messaggio originale dentro postacert.eml (PEC)
-                    corpo_testo = "\n".join(testo_parte(part) for part in msg.walk()
-                                            if part.get_content_type() == "text/plain"
-                                            and str(part.get_content_disposition()) != 'attachment')[:300000]
-
+                    corpo_testo = testo_per_ricerca(msg)
                     data_formattata = data_da_msg(msg)
-                    cursor = conn.cursor()
-                    cursor.execute("""
-                        INSERT INTO emails (cartella, mittente, destinatario, oggetto, data, file_path, corpo)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, (cartella_finale, nfc(mittente), nfc(destinatario), nfc(oggetto), data_formattata, rel_path,
-                          nfc(corpo_testo)))  # percorso RELATIVO (così com'è sul disco); i testi in NFC per la ricerca
-                    email_id = cursor.lastrowid
+                    allegati = [nome for nome, _part in allegati_da_msg(msg)]
+                except Exception as e:                # mail rovinata: resta in elenco, così si sa che c'è
+                    mittente = destinatario = ""
+                    oggetto = f"(Mail non leggibile) {os.path.basename(path)}"
+                    corpo_testo, data_formattata, allegati = f"{type(e).__name__}: {e}", "Sconosciuta", []
 
-                    for nome_allegato, _part in allegati_da_msg(msg):
-                        cursor.execute("INSERT INTO allegati (email_id, nome_file) VALUES (?, ?)", (email_id, nfc(nome_allegato)))
-                except Exception:
-                    pass
+                cursor = conn.execute("""
+                    INSERT INTO emails (cartella, mittente, destinatario, oggetto, data, file_path, corpo)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (cartella_finale, nfc(mittente), nfc(destinatario), nfc(oggetto), senza_surrogati(data_formattata),
+                      percorso_per_db(rel_path), nfc(corpo_testo)))   # percorso RELATIVO (com'è sul disco); i testi in NFC
+                conn.executemany("INSERT INTO allegati (email_id, nome_file) VALUES (?, ?)",
+                                 [(cursor.lastrowid, nome) for nome in allegati])
 
                 if i % step == 0:
                     self.progress.emit(i, totale)
@@ -6943,7 +7315,7 @@ class MassPdfExporter(QObject):
         if not os.path.exists(eml_path):
             raise FileNotFoundError("file EML non trovato sul disco (prova a Re-Indicizzare)")
         with open(eml_path, 'rb') as f:
-            msg = email.message_from_binary_file(f, policy=policy.default)
+            msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
         oggetto = str(msg.get('Subject', '') or '').strip()
         self.progress.emit(self._indice, len(self.elementi), oggetto or os.path.basename(eml_path))
 
@@ -7031,7 +7403,7 @@ class MassPdfExporter(QObject):
         if profondita >= self.MAX_PROFONDITA_POSTACERT:
             voce["salvati"].append((nome_pc, "busta PEC: salvata ma non scompattata (troppi livelli annidati)"))
             return
-        interno = email.message_from_bytes(dati, policy=policy.default)
+        interno = email.message_from_bytes(dati, policy=POLICY_MAIL)
         sotto = cartella_libera(cartella, "postacert")
         os.makedirs(sotto)
         data_interno = data_da_msg(interno)
@@ -7153,14 +7525,31 @@ def apri_database(parent, percorso_db):
                                 "Se il file è rovinato, cancella postareader_index.db: verrà ricreato.")
         return None
 
+# user_version dell'indice: 0 finché l'indicizzazione non è arrivata in fondo (e negli indici fino alla 3.4.6)
+INDICE_COMPLETO = 1
+
 class DatabaseManager:
     def __init__(self, db_path):
         self.db_path = db_path
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
+        self.conn.create_function("trova", -1, self._trova, deterministic=True)
         self.aggiorna_schema_silenzioso()
         self.crea_tabelle()
         self.migra_percorsi_relativi()
         self.normalizza_cartelle()
+
+    @staticmethod
+    def _trova(termine, *campi):
+        """SQL: trova(termine, campo...) = il termine compare in uno dei campi, senza badare a maiuscole e accenti.
+        LIKE di SQLite distingue le maiuscole accentate e dà un significato speciale a % e _."""
+        cerca = modello_ricerca(termine).search
+        return any(cerca(str(c)) for c in campi if c)
+
+    def incompleto(self):
+        """Vero se l'indicizzazione è stata interrotta (blocco, spegnimento) prima di scrivere qualcosa."""
+        c = self.conn
+        return c.execute("PRAGMA user_version").fetchone()[0] < INDICE_COMPLETO and \
+            not c.execute("SELECT 1 FROM emails LIMIT 1").fetchone() and not c.execute("SELECT 1 FROM elementi LIMIT 1").fetchone()
 
     def normalizza_cartelle(self):
         """Indici creati su macOS dalle versioni precedenti: nomi di cartella in forma NFD (stessa cartella mostrata
@@ -7179,7 +7568,7 @@ class DatabaseManager:
         try:
             radice = os.path.dirname(os.path.abspath(self.db_path))
             righe = self.conn.execute("SELECT id, file_path FROM emails").fetchall()
-            assoluti = [(i, p) for i, p in righe if e_percorso_assoluto(p)]
+            assoluti = [(i, p) for i, p in righe if isinstance(p, str) and e_percorso_assoluto(p)]
             if not assoluti:
                 return
             # percorsi POSIX: solo "/" separa (su macOS e Linux "\\" può stare nel nome); Windows: "\\" e "/"
@@ -7239,8 +7628,6 @@ class DatabaseManager:
                 )
             """)
             self.conn.execute("CREATE INDEX IF NOT EXISTS idx_ricerca ON emails(mittente, oggetto, cartella, data)")
-            nuova = not self.conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='elementi'").fetchone()
             self.conn.execute("""
                 CREATE TABLE IF NOT EXISTS elementi (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -7249,8 +7636,10 @@ class DatabaseManager:
                 )
             """)
             self.conn.execute("CREATE INDEX IF NOT EXISTS idx_elementi ON elementi(tipo, cartella, inizio)")
-            # indice creato da una versione precedente (solo posta): calendario, rubrica... vanno ancora letti
-            self.serve_indice_pim = nuova and bool(self.conn.execute("SELECT 1 FROM emails LIMIT 1").fetchone())
+            # indice di una versione precedente (solo posta), o lettura di agenda e rubrica interrotta: vanno ancora lette
+            uno = lambda sql: self.conn.execute(sql).fetchone()
+            self.serve_indice_pim = uno("PRAGMA user_version")[0] < INDICE_COMPLETO and \
+                bool(uno("SELECT 1 FROM emails LIMIT 1")) and not uno("SELECT 1 FROM elementi LIMIT 1")
 
 # ==========================================
 # WIDGET CONDIVISI: AVANZAMENTO, ZONA DI RILASCIO, BENVENUTO, ANTEPRIMA
@@ -8096,7 +8485,7 @@ class MailViewerTab(QWidget):
         if not self.db:
             return None
         res = self.db.conn.execute("SELECT file_path FROM emails WHERE id = ?", (email_id,)).fetchone()
-        return self.percorso_eml(res[0]) if res else None
+        return self.percorso_eml(percorso_da_db(res[0])) if res else None
 
     def _allegati_da_id(self, email_id):
         return [r[0] for r in self.db.conn.execute(
@@ -8361,6 +8750,10 @@ class MailViewerTab(QWidget):
             if self.db is None:
                 self.preview_mail.setHtml(html_avviso("Indice non disponibile", "Vedi il messaggio di errore.", "documento", C["error"]))
                 return
+            if self.db.incompleto() and (contiene_eml(self.path) or contiene_pim(self.path)):
+                self._indice_nuovo = True                     # prima indicizzazione interrotta da un blocco: si rifà
+                self.avvia_indicizzazione()
+                return
             self._abilita_ricerca(True)
             self.aggiorna_sezioni()
             if getattr(self.db, "serve_indice_pim", False) and contiene_pim(self.path):
@@ -8406,10 +8799,15 @@ class MailViewerTab(QWidget):
         if self.worker is not None:
             self.worker.wait()
         annullata = self.worker is not None and self.worker._is_cancelled
+        errore = self.worker.errore if self.worker is not None else ""
         if self.pannello_idx is not None:
             self.pannello_idx.chiudi()
             self.pannello_idx = None
-        if annullata and self._indice_nuovo:
+        if errore:
+            mostra_errore_con_copia(self, "Indicizzazione non riuscita",
+                                    f"Non riesco a preparare l'elenco di:\n{self.path}\n\n{errore}\n\n"
+                                    "Controlla lo spazio libero sul disco e che la cartella non sia in uso, poi riprova.")
+        if (annullata or errore) and self._indice_nuovo:
             # prima indicizzazione annullata: niente indice a metà, la prossima volta si riparte da capo
             if self.db:
                 self.db.close()
@@ -8418,12 +8816,12 @@ class MailViewerTab(QWidget):
                 os.remove(os.path.join(self.path, NOME_DB))
             except OSError:
                 pass
-            self.preview_mail.setHtml(html_avviso("Indicizzazione annullata",
+            self.preview_mail.setHtml(html_avviso("Indicizzazione annullata" if not errore else "Indicizzazione non riuscita",
                                                   "Riapri la cartella quando vuoi: l'indice verrà creato da capo.", "aggiorna", C["warn"]))
             return
         self._indice_nuovo = False
         self._abilita_ricerca(True)
-        if self.db is not None:
+        if self.db is not None and not errore:
             self.db.serve_indice_pim = False
         self.aggiorna_sezioni()                   # anche se annullata: l'indice precedente è rimasto intatto
 
@@ -8564,20 +8962,21 @@ class MailViewerTab(QWidget):
         self._ricerca_attiva = True
         termini = re.findall(r'<(.*?)>', testo) + [p for p in re.sub(r'<.*?>', '', testo).split() if p.strip()]
         if self.sezione != "posta":
-            blocco = "(titolo LIKE ? OR luogo LIKE ? OR persone LIKE ? OR cartella LIKE ? OR testo LIKE ?)"
-            parametri = [self.sezione] + [p for t in termini for p in [f"%{t}%"] * 5]
+            blocco = "trova(?, titolo, luogo, persone, cartella, testo)"
+            parametri = [self.sezione] + termini
             dove = " AND ".join(["tipo = ?"] + [blocco] * len(termini))
             self.popola_elementi(self.db.conn.execute(
                 f"{SQL_ELEMENTI} WHERE {dove} ORDER BY {self._ordine_elementi()}", parametri).fetchall())
             return
         if not testo:
-            self.popola_tabella(self.db.conn.execute(f"{SQL_ELENCO} ORDER BY data DESC LIMIT 500").fetchall())
+            self.popola_tabella(self.db.conn.execute(f"{SQL_ELENCO} ORDER BY data DESC LIMIT 500").fetchall(),
+                                self.db.conn.execute("SELECT COUNT(*) FROM emails").fetchone()[0])
             return
         if not termini:
             return
-        blocco = ("(mittente LIKE ? OR destinatario LIKE ? OR oggetto LIKE ? OR cartella LIKE ? OR corpo LIKE ? OR "
-                  f"EXISTS (SELECT 1 FROM allegati WHERE email_id = emails.id AND nome_file LIKE ? AND {FILTRO_ALLEGATI_SQL}))")
-        parametri = [p for t in termini for p in [f"%{t}%"] * 6]
+        blocco = ("(trova(?, mittente, destinatario, oggetto, cartella, corpo) OR "
+                  f"EXISTS (SELECT 1 FROM allegati WHERE email_id = emails.id AND trova(?, nome_file) AND {FILTRO_ALLEGATI_SQL}))")
+        parametri = [p for t in termini for p in (t, t)]
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             risultati = self.db.conn.execute(
@@ -8586,7 +8985,8 @@ class MailViewerTab(QWidget):
             QApplication.restoreOverrideCursor()
         self.popola_tabella(risultati)
 
-    def popola_tabella(self, rows):
+    def popola_tabella(self, rows, totale=None):
+        """totale: mail presenti, se 'rows' è solo l'inizio dell'elenco."""
         self.tabella_mail.setSortingEnabled(False)        # evita che le righe si spostino durante il riempimento
         self.tabella_mail.setUpdatesEnabled(False)
         self.tabella_mail.setRowCount(0)
@@ -8618,8 +9018,11 @@ class MailViewerTab(QWidget):
         self.tabella_mail.setSortingEnabled(True)
         self.tabella_mail.setUpdatesEnabled(True)
         n = len(rows)
-        self.lbl_risultati.setText("1 mail" if n == 1 else f"{n} mail")
-        annuncia(self.lbl_risultati, "1 mail in elenco" if n == 1 else f"{n} mail in elenco")
+        testo = "1 mail" if n == 1 else f"{n} mail"
+        if totale is not None and totale > n:
+            testo = f"{n} di {totale} mail"
+        self.lbl_risultati.setText(testo)
+        annuncia(self.lbl_risultati, f"{testo} in elenco")
 
     def _ordine_elementi(self):
         return {"contatto": "titolo COLLATE NOCASE", "file": "titolo COLLATE NOCASE"}.get(self.sezione, "inizio DESC")
@@ -8666,7 +9069,7 @@ class MailViewerTab(QWidget):
         if not riga:
             return None, None
         try:
-            return json.loads(riga[0]), riga[1]
+            return json.loads(riga[0]), percorso_da_db(riga[1])
         except Exception:
             return None, None
 
@@ -8684,7 +9087,7 @@ class MailViewerTab(QWidget):
         if e.get("mime") and percorso and os.path.exists(percorso):   # chat salvate come messaggio (Zimbra/Carbonio)
             try:
                 with open(percorso, 'rb') as f:
-                    msg = email.message_from_binary_file(f, policy=policy.default)
+                    msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
                 self.preview_mail.setHtml(costruisci_html_mail(msg, e.get("inizio", "")))
             except Exception as ex:
                 self.preview_mail.setHtml(html_avviso("Conversazione non leggibile", str(ex), "fumetto", C["error"]))
@@ -8703,14 +9106,14 @@ class MailViewerTab(QWidget):
         if e.get("tipo") != "file" or not percorso or not os.path.exists(percorso):
             return
         nome = e.get("titolo") or os.path.basename(percorso)
-        if estensione_effettiva(nome) in ESTENSIONI_PERICOLOSE:
+        copia = percorso_libero(cartella_temp_allegati(), nome_windows_sicuro(nome, 120, "file"))
+        if e_pericoloso(nome, copia):
             r = QMessageBox.warning(self, "File potenzialmente pericoloso",
                                     f"«{nome}» può eseguire programmi sul computer.\n\nLo apro comunque?",
                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                     QMessageBox.StandardButton.No)
             if r != QMessageBox.StandardButton.Yes:
                 return
-        copia = percorso_libero(cartella_temp_allegati(), nome_windows_sicuro(nome, 120, "file"))
         shutil.copy2(percorso, copia)
         if not apri_esterno(copia):
             QMessageBox.warning(self, "Impossibile aprire", f"Nessun programma per aprire «{nome}».")
@@ -8883,10 +9286,15 @@ class MailViewerTab(QWidget):
     def estrazione_massiva_completata(self, estratti_totali):
         self.worker_estrazione_att.wait()
         annullata = self.worker_estrazione_att._is_cancelled
+        errori = self.worker_estrazione_att.errori
         if self.pannello_att is not None:
             self.pannello_att.chiudi()
             self.pannello_att = None
-        if not annullata:
+        if errori:
+            mostra_errore_con_copia(self, "Allegati salvati solo in parte",
+                                    f"Allegati salvati: {estratti_totali}\nProblemi riscontrati: {len(errori)}\n\n" +
+                                    "\n".join(errori[:30]) + (f"\n... e altri {len(errori) - 30}" if len(errori) > 30 else ""))
+        elif not annullata:
             QMessageBox.information(self, "Allegati salvati", f"Ho salvato {estratti_totali} allegati.\n\n"
                                     "Dei file .p7m trovi sia l'originale firmato sia il documento estratto.")
 
@@ -8989,12 +9397,13 @@ class MailViewerTab(QWidget):
     def carica_singolo_eml(self, percorso_file):
         try:
             with open(percorso_file, 'rb') as f:
-                msg = email.message_from_binary_file(f, policy=policy.default)
+                msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
             self.renderizza_eml(percorso_file, data_da_msg(msg), [nome for nome, _part in allegati_da_msg(msg)])
         except Exception as e:
             mostra_errore_con_copia(self, "Errore nella lettura della mail", f"Impossibile leggere il file:\n{e}")
 
     def renderizza_eml(self, file_path, data_formattata, allegati):
+        allegati = self._nomi_allegati(file_path, allegati)
         self.current_eml_path = file_path
         self.current_data = data_formattata
         for i in reversed(range(self.layout_checkbox.count())):
@@ -9035,7 +9444,7 @@ class MailViewerTab(QWidget):
             return
         try:
             with open(file_path, 'rb') as f:
-                msg = email.message_from_binary_file(f, policy=policy.default)
+                msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
             pagina = costruisci_html_mail(msg, data_formattata)
         except Exception as e:
             self.preview_mail.setHtml(html_avviso("Mail non leggibile", f"{type(e).__name__}: {e}", "documento", C["error"]))
@@ -9081,16 +9490,26 @@ class MailViewerTab(QWidget):
         for chk in self.checkbox_allegati:
             chk.setChecked(False)
 
+    @staticmethod
+    def _nomi_allegati(eml_path, predefiniti=()):
+        """Nomi letti dalla mail: un indice di una versione precedente può avere nomi doppi o allegati mancanti."""
+        try:
+            with open(eml_path, 'rb') as f:
+                return [nome for nome, _part in allegati_da_msg(email.message_from_binary_file(f, policy=POLICY_MAIL))]
+        except Exception:
+            return list(predefiniti)
+
     def _parti_allegati(self, nomi, eml_path=None):
         """[(nome, byte)] degli allegati richiesti della mail."""
         eml_path = eml_path or self.current_eml_path
         if not eml_path or not os.path.exists(eml_path):
             raise FileNotFoundError("il file della mail non è stato trovato sul disco")
         with open(eml_path, 'rb') as f:
-            msg = email.message_from_binary_file(f, policy=policy.default)
+            msg = email.message_from_binary_file(f, policy=POLICY_MAIL)
         out = []
+        richiesti = {nfc(n) for n in nomi}
         for nome, part in allegati_da_msg(msg):
-            if nome in nomi:
+            if nome in richiesti:
                 dati = payload_allegato(part)
                 if dati:
                     out.append((nome, dati))
@@ -9106,21 +9525,25 @@ class MailViewerTab(QWidget):
         self.apri_allegati(nomi)
 
     def apri_allegati(self, nomi, eml_path=None):
-        pericolosi = [n for n in nomi if estensione_effettiva(n) in ESTENSIONI_PERICOLOSE]
-        if pericolosi:
-            risposta = QMessageBox.warning(
-                self, "Allegato potenzialmente pericoloso",
-                "Questi allegati possono eseguire codice sul tuo computer:\n\n" + "\n".join(pericolosi) +
-                "\n\nVuoi aprirli comunque?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if risposta != QMessageBox.StandardButton.Yes:
-                return
         try:
+            # si controlla il nome con cui il file viene davvero aperto, anche dopo l'estrazione da un .p7m
+            parti = []
+            for nome, dati in self._parti_allegati(nomi, eml_path):
+                finale, dati, _estratto = risolvi_p7m(nome, dati)
+                parti.append((nome, nome_windows_sicuro(finale, 150, "allegato"), dati))
+            pericolosi = [nome for nome, finale, _d in parti if e_pericoloso(nome, finale)]
+            if pericolosi:
+                risposta = QMessageBox.warning(
+                    self, "Allegato potenzialmente pericoloso",
+                    "Questi allegati possono eseguire codice sul tuo computer:\n\n" + "\n".join(pericolosi) +
+                    "\n\nVuoi aprirli comunque?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No)
+                if risposta != QMessageBox.StandardButton.Yes:
+                    return
             cartella_dest = tempfile.mkdtemp(prefix="allegati_", dir=cartella_temp_allegati())
             non_aperti, aperti = [], 0
-            for nome, dati in self._parti_allegati(nomi, eml_path):
-                nome, dati, _estratto = risolvi_p7m(nome, dati)
-                path_out = percorso_libero(cartella_dest, nome_windows_sicuro(nome, 150, "allegato"))
+            for _nome, nome, dati in parti:
+                path_out = percorso_libero(cartella_dest, nome)
                 with open(path_out, 'wb') as f_out:
                     f_out.write(dati)
                 if apri_esterno(path_out):
@@ -9145,7 +9568,7 @@ class MailViewerTab(QWidget):
             oggetto = ""
             try:
                 with open(self.current_eml_path, 'rb') as f:
-                    oggetto = str(email.message_from_binary_file(f, policy=policy.default).get('Subject', '') or '')
+                    oggetto = str(email.message_from_binary_file(f, policy=POLICY_MAIL).get('Subject', '') or '')
             except Exception:
                 pass
             self.parent_app.verifica_dati(parti[0][0], parti[0][1], f"allegato della mail «{oggetto or 'senza oggetto'}»")
@@ -9170,7 +9593,7 @@ class MailViewerTab(QWidget):
         percorso = self.percorso_eml_da_riga(row)
         if not percorso:
             return
-        nomi = self._allegati_da_id(self.tabella_mail.item(row, 0).text())
+        nomi = self._nomi_allegati(percorso, self._allegati_da_id(self.tabella_mail.item(row, 0).text()))
         if not nomi:
             QMessageBox.information(self, "Nessun allegato", "Questa mail non ha allegati.")
             return
@@ -9190,7 +9613,7 @@ class MailViewerTab(QWidget):
                 for i in range(self.tabella_mail.rowCount()):
                     testo = lambda col: self.tabella_mail.item(i, col).text() if self.tabella_mail.item(i, col) else ""
                     n_all = self.tabella_mail.item(i, 5).data(Qt.ItemDataRole.UserRole) if self.tabella_mail.item(i, 5) else None
-                    scrittore.writerow([testo(1), testo(2), testo(3), testo(4), n_all or 0])
+                    scrittore.writerow([cella_csv(testo(c)) for c in (1, 2, 3, 4)] + [n_all or 0])
             QMessageBox.information(self, "Elenco esportato", f"Elenco salvato in:\n{path}")
         except Exception as e:
             mostra_errore_con_copia(self, "Errore nell'esportazione CSV", str(e))
@@ -9715,7 +10138,7 @@ class FirmeTab(QWidget):
                     f.write(self._dati(r))
             else:
                 path = r.percorso
-            if estensione_effettiva(path) in ESTENSIONI_PERICOLOSE:
+            if e_pericoloso(path, r.nome):
                 if QMessageBox.warning(self, "Contenuto potenzialmente pericoloso",
                                        "Il documento contenuto può eseguire codice sul tuo computer. Lo apro comunque?",
                                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,

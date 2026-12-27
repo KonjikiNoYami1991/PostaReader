@@ -54,12 +54,12 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.6](#novità-della-346)
+- [Novità della 3.4.7](#novità-della-347)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
   - [Ricerca e lettura](#ricerca-e-lettura)
-  - [Firme digitali (motore del P7MReader 3.3.2 integrato)](#firme-digitali-motore-del-p7mreader-332-integrato)
+  - [Firme digitali (motore del P7MReader 3.3.3 integrato)](#firme-digitali-motore-del-p7mreader-333-integrato)
   - [Esportazione](#esportazione)
   - [Interfaccia](#interfaccia)
   - [Accessibilità (WCAG 2.2 AA / EN 301 549)](#accessibilità-wcag-22-aa--en-301-549)
@@ -76,48 +76,21 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Code signing policy](#code-signing-policy)
 - [Licenza](#licenza)
 
-## Novità della 3.4.6
-- **Sicurezza: convalida dei certificati più rigorosa.** I pacchetti usano pyhanko-certvalidator 0.33.2, la libreria che controlla certificati e revoche delle firme digitali. La firma delle liste di revoca (CRL) si controlla anche quando la lista riguarda il certificato di chi l'ha emessa; una lista firmata da un soggetto non autorizzato dalla CA non viene accettata; certificati e liste si distinguono dall'impronta e non dal valore della firma, che si può copiare. Aggiornare è consigliato a chi verifica firme digitali.
-- **Motore delle firme allineato al P7MReader 3.3.2**. Le regole di verifica non cambiano: un esito può essere diverso solo nei casi qui sopra.
+## Novità della 3.4.7
 
-Nella 3.4.5:
-- **Sicurezza: motore Chromium aggiornato.** L'anteprima delle mail e i PDF usano Qt WebEngine 6.140.1, con le correzioni di sicurezza di Chromium fino alla 158.0.8127.89 (nella 3.4.4 fino alla 157.0.8103.50). Aggiornare è consigliato a tutti.
-- **Download di certificati e Trusted List limitati a 50 MB già durante lo scaricamento.** Prima il limite si applicava solo alla fine, e un allegato firmato con un indirizzo malevolo nel certificato poteva riempire la memoria durante la verifica.
-- **Calendari e contatti letti meglio.** Orari giusti anche con i fusi scritti da Mozilla e con tutti i nomi di Windows; ricorrenze come «il 2º mar» o «l'ultimo ven» del mese; scadenze a giorno intero senza un orario finto; giorni interi di Thunderbird senza un giorno in più; cellulari di iCloud riconosciuti; barre inverse (`\`) nei testi conservate.
-- **Esportazione più fedele.** Gli `.ics` conservano ora, giorni interi, stato delle attività e definizioni dei fusi; i `.vcf` dei contatti Zimbra e Carbonio hanno tutti i telefoni, gli indirizzi, il compleanno, il reparto, il soprannome e i siti.
-- **Cartelle Maildir** con accenti e altri caratteri mostrate con il loro nome («Attività» e non «Attivit&AOA-»).
-- Hai già aperto un archivio con una versione precedente? Per correggere calendario e contatti usa *Altro → Ricostruisci l'indice*; per i nomi delle cartelle Maildir reimporta la posta.
-- **Librerie a versione fissa** nei pacchetti (`requirements.txt`): ogni compilazione usa le stesse.
-- [Informativa privacy](PRIVACY.md) più precisa su quando la verifica delle firme usa la rete.
+Correzioni di sicurezza e di lettura: aggiornare è consigliato a tutti.
 
-Nella 3.4.4:
-- **Privacy: contenuti esterni bloccati.** Immagini, stili e font remoti delle mail (compresi i *pixel spia* delle newsletter, che avvisano il mittente quando apri la mail) non si scaricano più da soli. Una barra sopra l'anteprima dice quanti ne ho bloccati e lascia scegliere: **Mostra in questa mail** oppure **Mostra sempre** (da lì si torna anche indietro con *Blocca di nuovo*). La scelta vale anche per *Stampa come PDF* ed *Esporta PDF + allegati*. Le immagini incorporate nella mail si vedono sempre; file locali e percorsi di rete richiamati dalle mail restano sempre bloccati.
-- **JavaScript disattivato davvero nell'anteprima** (prima lo era solo nell'esportazione in PDF).
-- Nuova [informativa privacy](PRIVACY.md) e [code signing policy](#code-signing-policy).
+- **Sicurezza: marche temporali.** Una marca vale come data certa solo se il certificato di chi l'ha emessa arriva a una radice attendibile. Prima bastava una marca creata da un'autorità inventata per far risultare «Verificato» un documento firmato con un certificato revocato o scaduto. **Se hai verificato documenti con marca temporale con una versione precedente, ricontrollali.**
+- **Sicurezza: PEC dichiarate, non verificate.** La fascia della PEC non è più verde con il ✓ solo perché la mail si dichiara PEC: dice che i dati sono dichiarati, avvisa se manca la firma del gestore e mostra ✗ sulle ricevute di errore.
+- **Sicurezza: allegati pericolosi.** La conferma prima di aprire vale anche per `.url`, `.chm`, `.msc`, `.jnlp`, `.iso`, `.xll`, file di Office con macro e altri, e non si aggira più con un nome lunghissimo.
+- **Firme**: l'esito non dipende più dall'ordine dei documenti e una verifica fatta senza rete si ripete quando la rete torna; in un PDF certificato le modifiche non ammesse danno «Non valido»; corretti due casi di firme XML valide segnalate a torto. Motore allineato al P7MReader 3.3.3.
+- **Contenuti che sparivano**: mail allegate senza nome, allegati «inline», testi divisi in più parti, allegati con accenti spediti da un Mac e righe «Da/A» ripetute ora si vedono e si esportano. Gli accenti si leggono anche quando la codifica manca o è sbagliata.
+- **Importazione completa**: da un archivio con `.eml` insieme a mbox, `.msg` o `.pst` si importa tutto; due mail con nomi quasi uguali non si sovrascrivono più.
+- **Indice e ricerca**: se il programma si blocca durante la prima indicizzazione, l'indice si rifà da solo; si trova anche il testo delle mail solo HTML, senza badare a maiuscole e accenti; l'elenco dice «500 di 620 mail» quando è parziale.
+- **Calendario e contatti**: eventi Outlook di un giorno intero e descrizioni corretti; rubriche CSV in italiano con cognome e società.
+- **Esportazione**: i CSV non contengono più formule eseguibili da Excel; il salvataggio di massa elenca gli allegati non riusciti.
 
-Nella 3.4.3:
-- **Installer e MSI per Windows**: oltre all'exe portable ci sono un **installer** (`-setup.exe`: per il solo utente senza diritti di amministratore, o per tutti) e un **pacchetto MSI** per la distribuzione aziendale (GPO, Intune, NinjaOne…). Entrambi si avviano più in fretta del portable e si installano anche in modo silenzioso: vedi [i parametri](#windows-installazione-automatica-e-parametri).
-- **Sempre l'ultima versione**: ogni release ha [`latest.json`](#scaricare-sempre-lultima-versione) a un indirizzo fisso, con versione, link e SHA-256 dei pacchetti, per gli script di aggiornamento.
-- **Export .zip di Carbonio**: la cartella esportata dalla webmail di Carbonio 26.9+ (*Esporta archivio*, .zip o .tgz) si apre così com'è; le mail sciolte finiscono in una cartella con il nome del file invece che in "Root".
-- **macOS 14 Sonoma** è il minimo reale (lo richiede PyQt6), non macOS 12 come indicato prima.
-
-Nella 3.4.2:
-- **Nomi lunghi su macOS e Linux**: esportazioni e salvataggi non falliscono più con oggetti o nomi pieni di accenti, emoji o caratteri cinesi (il limite di 255 byte per nome ora è rispettato).
-- **File di sistema di macOS ignorati**: `._nome`, `.DS_Store`, `__MACOSX` e simili, creati da macOS su chiavette, dischi esterni, cartelle di rete (NAS) e negli zip del Finder, non compaiono più come mail vuote.
-- **Lettere accentate scritte da macOS**: le cartelle con accenti non compaiono più due volte e si trovano con la ricerca, anche negli indici già creati.
-
-Nella 3.4.1:
-- **Correzione per macOS e Linux**: le mail, i calendari e gli altri file con `\` nel nome (o nel nome di una cartella) ora si aprono. Prima il `\` veniva preso per un separatore di percorso, come su Windows. Se un indice creato con la 3.4.0 contiene file così, ricostruiscilo con *Ricostruisci l'indice*.
-
-Nella 3.4.0:
-- **Nuovo nome: ZimbraViewer ora si chiama PostaReader.** Il programma legge da tempo la posta di Zimbra, Carbonio, Gmail, Outlook, Thunderbird e Apple: il nome ora lo dice. Gli indici, le preferenze e la cache della Trusted List delle versioni precedenti vengono ripresi da soli, senza reindicizzare; su Linux l'installazione nel menu sostituisce quella precedente.
-- **Componenti aggiornati**: pacchetti compilati con **Python 3.15** e le librerie più recenti (cryptography 51.0.1, pyhanko 0.38.2, pyhanko-certvalidator 0.33.1, lxml 6.2.1, PyQt6 6.12.1).
-- Su macOS e Linux sparite la riga chiara sotto le schede e i bordi chiari delle barre di scorrimento con il tema di sistema chiaro.
-- Motore delle firme: **P7MReader 3.3.0**, l'ultima versione disponibile (convalida secondo l'art. 32 eIDAS, esito ETSI, rapporto ETSI TS 119 102-2 firmato).
-
-> La convalida è tecnica: PostaReader non è un servizio di convalida qualificato (art. 33 eIDAS), che può offrire solo un prestatore di servizi fiduciari qualificato.
-
-Novità precedenti: 3.3.0 motore delle firme del P7MReader 3.3.0 (convalida art. 32 eIDAS, esito e qualificazione ETSI, rapporto di convalida firmato); 3.2.2 motore delle firme del P7MReader 3.2.1 (Trusted List autentica con la LOTL UE, stato del certificatore alla data della firma, qualificazione eIDAS); 3.2.1 calendario, contatti, attività, chat, note e file, Carbonio e accessibilità; 3.2 versioni per macOS e Linux. Fino alla 3.3.0 il programma si chiamava ZimbraViewer. L'elenco completo è nel CHANGELOG in testa al sorgente e nelle [Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases).
+Negli archivi già aperti con una versione precedente usa **«Altro» → «Ricostruisci l'indice»** per cercare nel testo delle mail HTML e vedere gli allegati ritrovati nell'elenco. Le mail perse durante un'importazione si recuperano importando di nuovo l'archivio originale.
 
 ## Funzionalità
 
@@ -151,13 +124,13 @@ Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana �
 
 ### Ricerca e lettura
 - Indice **SQLite** (`postareader_index.db`) dentro la cartella, con **percorsi relativi**: la cartella si può spostare o copiare senza re-indicizzare.
-- Ricerca su mittente, destinatario, oggetto, cartella, corpo e **nomi degli allegati**; più parole = AND, frasi esatte tra `<parentesi angolari>`.
+- Ricerca su mittente, destinatario, oggetto, cartella, corpo e **nomi degli allegati**, senza distinguere maiuscole e accenti; più parole = AND, frasi esatte tra `<parentesi angolari>`.
 - Selezionando una cartella si vedono anche le mail di **tutte le sottocartelle**.
 - Anteprima Chromium sicura (link non navigabili, JavaScript spento) con immagini incorporate (`cid:`).
 - **Storico della conversazione**: intestazioni dei messaggi citati/inoltrati trasformate in separatori leggibili (Outlook, Gmail, Zimbra, Thunderbird).
-- **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`; il messaggio originale in `postacert.eml` viene mostrato direttamente.
+- **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`, indicati come dichiarati perché la firma del gestore non viene verificata; il messaggio originale in `postacert.eml` viene mostrato direttamente.
 
-### Firme digitali (motore del P7MReader 3.3.2 integrato)
+### Firme digitali (motore del P7MReader 3.3.3 integrato)
 PostaReader e [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) sono progetti fratelli: condividono la logica di verifica delle firme. P7MReader è dedicato ai soli file firmati, PostaReader la applica anche agli allegati delle mail.
 
 - **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.
