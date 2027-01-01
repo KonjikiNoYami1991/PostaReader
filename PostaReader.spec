@@ -8,7 +8,7 @@ import glob
 import os
 import sys
 
-VERSIONE = "3.4.7"
+VERSIONE = "3.5.0"
 SCRIPT = sorted(glob.glob("PostaReader*.py"))[-1]
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -124,7 +124,7 @@ if IS_MAC:
                 tipo("Messaggio di posta", ["eml", "emlx", "msg"]),
                 tipo("Casella di posta", ["mbox", "pst", "ost"]),
                 tipo("Archivio di posta", ["tgz", "tar", "gz", "zip"]),
-                tipo("Documento firmato", ["p7m", "p7s"]),
+                tipo("Documento firmato", ["p7m", "p7s", "asics", "scs", "asice", "sce", "jws", "jades"]),
                 {"CFBundleTypeName": "Cartella di posta", "CFBundleTypeRole": "Viewer",
                  "LSHandlerRank": "Alternate", "LSItemContentTypes": ["public.folder"]},
             ],

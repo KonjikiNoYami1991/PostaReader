@@ -21,7 +21,7 @@
 **Offline mail-archive viewer with digital signature verification.**
 Opens exports from Zimbra, Carbonio, Gmail, Outlook, Thunderbird, Apple/iCloud (or any mbox, Maildir, `.eml`, `.ics`, `.vcf`), indexes them in a local database and lets you **search, read, print to PDF and export** messages and attachments, plus **calendar, tasks, contacts, chats, notes and files** — **no server, no mail client, no internet**: your files never leave your computer.
 
-It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Italian e-invoices/FatturaPA) that builds trust chains against the **Italian AgID Trusted List (eIDAS)**, and renders Italian **PEC** (certified e-mail) the way a certified mailbox does.
+It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, JAdES, ASiC containers, Italian e-invoices/FatturaPA) that builds trust chains against the **Italian AgID Trusted List (eIDAS)**, and renders Italian **PEC** (certified e-mail) the way a certified mailbox does.
 
 > The user interface is in Italian.
 
@@ -47,7 +47,7 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 | 📬 **All your mail, wherever it comes from** | Zimbra, Carbonio, Gmail, Outlook (`.pst`/`.ost`/`.msg`), Thunderbird, Apple Mail, mbox, Maildir, `.eml` |
 | 📅 **Not just mail** | calendar, tasks, contacts, chats, notes and files, exportable to `.ics`, `.vcf`, `.csv` |
 | 🔍 **Instant search** | local SQLite index: sender, subject, body and attachment names |
-| ✍️ **Digital signatures** | CAdES, PAdES, XAdES and FatturaPA checked against the AgID Trusted List, Art. 32 eIDAS validation |
+| ✍️ **Digital signatures** | CAdES, PAdES, XAdES, JAdES, ASiC and FatturaPA checked against the AgID Trusted List, Art. 32 eIDAS validation |
 | 📨 **Readable PEC** | receipts and certification data in plain words, original message shown right away |
 | 📄 **PDF + attachments** | bulk export into tidy folders, with `.p7m` contents already extracted |
 | 🔒 **Offline and private** | no server, no account, no internet: your files stay on your computer |
@@ -56,12 +56,12 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [What's new in 3.4.7](#whats-new-in-347)
+- [What's new in 3.5.0](#whats-new-in-350)
 - [Features](#features)
   - [Opening mail](#opening-mail)
   - [Calendar, tasks, contacts, chats, notes and files](#calendar-tasks-contacts-chats-notes-and-files)
   - [Search and reading](#search-and-reading)
-  - [Digital signatures (built-in P7MReader 3.3.3 engine)](#digital-signatures-built-in-p7mreader-333-engine)
+  - [Digital signatures (built-in P7MReader 3.4.0 engine)](#digital-signatures-built-in-p7mreader-340-engine)
   - [Export](#export)
   - [Interface](#interface)
   - [Accessibility (WCAG 2.2 AA / EN 301 549)](#accessibility-wcag-22-aa--en-301-549)
@@ -78,22 +78,14 @@ It ships with a **digital signature** verifier (CAdES `.p7m`, PAdES, XAdES, Ital
 - [Code signing policy](#code-signing-policy)
 - [License](#license)
 
-## What's new in 3.4.7
+## What's new in 3.5.0
 
-Security and reading fixes: updating is advised for everyone.
+- **New signature formats.** **ASiC** containers (`.asics`, `.scs`, `.asice`, `.sce`) and **JAdES** signatures (`.json`, `.jws`, `.jades`) are verified, opened from a file or **attached to a message**. These are the formats public bodies must recognise from 23 February 2027 (Implementing Regulation (EU) 2026/248); JAdES is the real addition, ASiC was already covered.
+- **Containers checked in full.** A document changed or removed gives "Not valid"; one added without a signature gives "Warning".
+- **Extraction.** Documents are extracted from ASiC and JAdES as they already were from `.p7m`, in the PDF export too.
+- **Stated limits.** Evidence records, signatures over HTTP headers and documents stored on the Internet are not verified: the result is "Warning" with the reason, never "Verified". JAdES archive timestamps are not verified and a note says so. An attached JAdES signature without its document cannot be fully checked. No address written in a JAdES signature is opened.
 
-- **Security: time-stamps.** A time-stamp counts as proof of time only if its issuer's certificate chains up to a trusted root. Before, a time-stamp from a made-up authority was enough to turn a document signed with a revoked or expired certificate into "Verified". **If you checked time-stamped documents with an earlier version, check them again.**
-- **Security: PEC declared, not verified.** The PEC banner is no longer green with a ✓ just because the message claims to be PEC: it says the data is declared, warns if the provider's signature is missing and shows ✗ on error receipts.
-- **Security: dangerous attachments.** The confirmation before opening now also covers `.url`, `.chm`, `.msc`, `.jnlp`, `.iso`, `.xll`, Office files with macros and more, and can no longer be bypassed with a very long name.
-- **Signatures**: outcomes no longer depend on the order of the documents, and a check made offline is repeated once the network is back; in a certified PDF, changes that are not allowed give "Not valid"; two cases of valid XML signatures wrongly reported are fixed. Engine aligned with P7MReader 3.3.3.
-- **Signature rules (January 2027)**: pyhanko 0.38.3 fixes some vulnerabilities in detecting changes made to a PDF after signing; the EU list (LOTL) counts only if signed by the Commission; the ETSI result requires revocation data no older than 24 hours, as in Regulation (EU) 2025/1945; RSA keys below 3000 bits show their expected end of use (31/12/2028). "Verified" does not change today, except with strict validation.
-- **Content that went missing**: attached messages without a name, "inline" attachments, bodies split into several parts, attachments with accents sent from a Mac and repeated "From/To" lines are now shown and exported. Accents are readable even when the encoding is missing or wrong.
-- **Complete import**: an archive with `.eml` files alongside mbox, `.msg` or `.pst` is imported in full; two messages with nearly identical names no longer overwrite each other.
-- **Index and search**: if the program is stopped during the first indexing, the index is rebuilt by itself; the text of HTML-only messages is searchable, ignoring case and accents; the list says "500 di 620 mail" when partial.
-- **Calendar and contacts**: all-day Outlook events and descriptions fixed; Italian CSV address books keep surname and company.
-- **Export**: CSV files no longer contain formulas Excel would run; the bulk save lists the attachments that failed.
-
-For archives already opened with an earlier version use **«Altro» → «Ricostruisci l'indice»** (rebuild the index) to search the text of HTML messages and see the recovered attachments in the list. Messages lost during an import are recovered by importing the original archive again.
+Engine aligned with P7MReader 3.4.0.
 
 ## Features
 
@@ -133,15 +125,15 @@ Time zones, all-day events, recurrences (in plain words), attendees with their r
 - **Conversation history**: quoted/forwarded headers turned into readable separators (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: banner with receipt type and certification data from `daticert.xml`, labelled as declared because the provider's signature is not verified; the original message inside `postacert.eml` is shown directly.
 
-### Digital signatures (built-in P7MReader 3.3.3 engine)
+### Digital signatures (built-in P7MReader 3.4.0 engine)
 PostaReader and [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) are sister projects that share the signature verification logic. P7MReader is dedicated to signed files only; PostaReader also applies it to email attachments.
 
-- **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.
+- **CAdES** (`.p7m`, nested or base64; detached `.p7s`), **PAdES** (signed PDFs, detects changes after signing), **XAdES** (`.xml`, cryptographic check), **JAdES** (`.json`, `.jws`), **ASiC** containers (`.asice`, `.asics`), **FatturaPA** summary. Works on **mail attachments** too, without saving them first.
 - Counter-signatures and RFC 3161 **timestamps** verified (including **eIDAS-qualified** ones); expired certificates validated at signing time.
 - **AgID Trusted List** as the source of trust roots: refreshed at every start, with an offline copy (also bundled), accepted only if its XAdES signature is intact and its signer is the one listed in the **EU Commission's LOTL**, which must itself be signed with a certificate published by the Commission.
 - **Certifier status at signing time** (ServiceHistory) and **"eIDAS qualification"** check (QES, AdES/QC, QSCD, signature or seal); certifier recognised by key/SKI after a renewal.
 - Checks for every signature: integrity, signing-certificate binding, timestamp, validity and **key usage**, trust chain (Trusted List + system store: Windows, macOS keychain, Linux distribution CAs + CAs added in P7MReader), OCSP/CRL revocation in soft-fail mode, algorithms, Trusted List, qualification.
-- **Art. 32 eIDAS validation** (requirements a–h and par. 2, pseudonym) with **ETSI EN 319 102-1** outcome and **ETSI TS 119 172-4** qualification; **ETSI TS 119 102-2** XML report, optionally signed with your own `.p12`/`.pfx` certificate (XAdES + PAdES PDF). The rules followed, and which are mandatory, are listed in the [P7MReader README](https://github.com/KonjikiNoYami1991/P7MReader/blob/main/README.en.md#standards-applied). ASiC containers and JAdES signatures are not supported.
+- **Art. 32 eIDAS validation** (requirements a–h and par. 2, pseudonym) with **ETSI EN 319 102-1** outcome and **ETSI TS 119 172-4** qualification; **ETSI TS 119 102-2** XML report, optionally signed with your own `.p12`/`.pfx` certificate (XAdES + PAdES PDF). The rules followed, and which are mandatory, are listed in the [P7MReader README](https://github.com/KonjikiNoYami1991/P7MReader/blob/main/README.en.md#standards-applied). The limits for JAdES and ASiC are in the [same README](https://github.com/KonjikiNoYami1991/P7MReader/blob/main/README.en.md#jades-signatures-and-asic-containers).
 - Clear outcomes: **Verified / Warning / Invalid**, with the list of checks for every signature; accessible **CSV/HTML** reports with the qualification, the validation and the Trusted List used.
 
 ### Export

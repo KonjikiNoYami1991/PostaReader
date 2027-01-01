@@ -21,7 +21,7 @@
 **Lettore locale di archivi di posta con verifica delle firme digitali.**
 Apre l'export di Zimbra, Carbonio, Gmail, Outlook, Thunderbird, Apple/iCloud (o qualsiasi mbox, Maildir, `.eml`, `.ics`, `.vcf`), lo indicizza in un database locale e permette di **cercare, leggere, stampare in PDF ed esportare** mail e allegati, ma anche **calendario, attività, contatti, chat, note e file** — **senza server, senza client di posta e senza internet**: i file restano sul tuo computer.
 
-Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, FatturaPA) con catena di fiducia verso la **Trusted List AgID (eIDAS)**, e mostra le **PEC** come in una casella certificata.
+Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, JAdES, contenitori ASiC, FatturaPA) con catena di fiducia verso la **Trusted List AgID (eIDAS)**, e mostra le **PEC** come in una casella certificata.
 
 > 🚀 **Per iniziare**: scarica il pacchetto del tuo sistema dalla [pagina delle Releases](https://github.com/KonjikiNoYami1991/PostaReader/releases/latest) e trascina sulla finestra l'export della tua casella: al resto pensa PostaReader.
 
@@ -45,7 +45,7 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 | 📬 **Tutta la posta, ovunque venga** | Zimbra, Carbonio, Gmail, Outlook (`.pst`/`.ost`/`.msg`), Thunderbird, Apple Mail, mbox, Maildir, `.eml` |
 | 📅 **Non solo mail** | calendario, attività, contatti, chat, note e file, esportabili in `.ics`, `.vcf`, `.csv` |
 | 🔍 **Ricerca istantanea** | indice SQLite locale: mittente, oggetto, corpo e nomi degli allegati |
-| ✍️ **Firme digitali** | CAdES, PAdES, XAdES e FatturaPA verificate sulla Trusted List AgID, convalida art. 32 eIDAS |
+| ✍️ **Firme digitali** | CAdES, PAdES, XAdES, JAdES, ASiC e FatturaPA verificate sulla Trusted List AgID, convalida art. 32 eIDAS |
 | 📨 **PEC leggibili** | ricevute e dati di certificazione in chiaro, messaggio originale mostrato subito |
 | 📄 **PDF + allegati** | esportazione massiva in cartelle ordinate, con i `.p7m` già estratti |
 | 🔒 **Offline e privato** | niente server, niente account, niente internet: i file restano sul tuo computer |
@@ -54,12 +54,12 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 ## Indice
 
 - [In breve](#in-breve)
-- [Novità della 3.4.7](#novità-della-347)
+- [Novità della 3.5.0](#novità-della-350)
 - [Funzionalità](#funzionalità)
   - [Apertura della posta](#apertura-della-posta)
   - [Calendario, attività, contatti, chat, note e file](#calendario-attività-contatti-chat-note-e-file)
   - [Ricerca e lettura](#ricerca-e-lettura)
-  - [Firme digitali (motore del P7MReader 3.3.3 integrato)](#firme-digitali-motore-del-p7mreader-333-integrato)
+  - [Firme digitali (motore del P7MReader 3.4.0 integrato)](#firme-digitali-motore-del-p7mreader-340-integrato)
   - [Esportazione](#esportazione)
   - [Interfaccia](#interfaccia)
   - [Accessibilità (WCAG 2.2 AA / EN 301 549)](#accessibilità-wcag-22-aa--en-301-549)
@@ -76,22 +76,14 @@ Integra un verificatore di **firme digitali** (CAdES `.p7m`, PAdES, XAdES, Fattu
 - [Code signing policy](#code-signing-policy)
 - [Licenza](#licenza)
 
-## Novità della 3.4.7
+## Novità della 3.5.0
 
-Correzioni di sicurezza e di lettura: aggiornare è consigliato a tutti.
+- **Nuovi formati di firma.** Si verificano i contenitori **ASiC** (`.asics`, `.scs`, `.asice`, `.sce`) e le firme **JAdES** (`.json`, `.jws`, `.jades`), aperti da file o **allegati a una mail**. Sono i formati che gli enti pubblici devono riconoscere dal 23 febbraio 2027 (Regolamento di esecuzione (UE) 2026/248); la novità vera è JAdES, ASiC era già previsto.
+- **Contenitori controllati per intero.** Un documento cambiato o tolto dà «Non valido»; uno aggiunto senza firma dà «Attenzione».
+- **Estrazione.** I documenti si ricavano da ASiC e JAdES come già dai `.p7m`, anche nell'esportazione in PDF.
+- **Limiti dichiarati.** Evidence record, firme su intestazioni HTTP e documenti che stanno su Internet non si verificano: l'esito è «Attenzione» con il motivo, mai «Verificato». Le marche temporali d'archivio JAdES non si verificano e una nota lo dice. Una firma JAdES allegata senza il suo documento non si può controllare per intero. Nessun indirizzo scritto in una firma JAdES viene aperto.
 
-- **Sicurezza: marche temporali.** Una marca vale come data certa solo se il certificato di chi l'ha emessa arriva a una radice attendibile. Prima bastava una marca creata da un'autorità inventata per far risultare «Verificato» un documento firmato con un certificato revocato o scaduto. **Se hai verificato documenti con marca temporale con una versione precedente, ricontrollali.**
-- **Sicurezza: PEC dichiarate, non verificate.** La fascia della PEC non è più verde con il ✓ solo perché la mail si dichiara PEC: dice che i dati sono dichiarati, avvisa se manca la firma del gestore e mostra ✗ sulle ricevute di errore.
-- **Sicurezza: allegati pericolosi.** La conferma prima di aprire vale anche per `.url`, `.chm`, `.msc`, `.jnlp`, `.iso`, `.xll`, file di Office con macro e altri, e non si aggira più con un nome lunghissimo.
-- **Firme**: l'esito non dipende più dall'ordine dei documenti e una verifica fatta senza rete si ripete quando la rete torna; in un PDF certificato le modifiche non ammesse danno «Non valido»; corretti due casi di firme XML valide segnalate a torto. Motore allineato al P7MReader 3.3.3.
-- **Norme sulle firme (gennaio 2027)**: pyhanko 0.38.3 corregge alcune vulnerabilità nel riconoscere le modifiche a un PDF dopo la firma; la lista europea (LOTL) vale solo se firmata dalla Commissione; l'esito ETSI chiede dati di revoca di non più di 24 ore, come il Regolamento (UE) 2025/1945; per le chiavi RSA sotto i 3000 bit si legge la fine d'uso prevista (31/12/2028). «Verificato» oggi non cambia, tranne che con la convalida rigorosa.
-- **Contenuti che sparivano**: mail allegate senza nome, allegati «inline», testi divisi in più parti, allegati con accenti spediti da un Mac e righe «Da/A» ripetute ora si vedono e si esportano. Gli accenti si leggono anche quando la codifica manca o è sbagliata.
-- **Importazione completa**: da un archivio con `.eml` insieme a mbox, `.msg` o `.pst` si importa tutto; due mail con nomi quasi uguali non si sovrascrivono più.
-- **Indice e ricerca**: se il programma si blocca durante la prima indicizzazione, l'indice si rifà da solo; si trova anche il testo delle mail solo HTML, senza badare a maiuscole e accenti; l'elenco dice «500 di 620 mail» quando è parziale.
-- **Calendario e contatti**: eventi Outlook di un giorno intero e descrizioni corretti; rubriche CSV in italiano con cognome e società.
-- **Esportazione**: i CSV non contengono più formule eseguibili da Excel; il salvataggio di massa elenca gli allegati non riusciti.
-
-Negli archivi già aperti con una versione precedente usa **«Altro» → «Ricostruisci l'indice»** per cercare nel testo delle mail HTML e vedere gli allegati ritrovati nell'elenco. Le mail perse durante un'importazione si recuperano importando di nuovo l'archivio originale.
+Motore allineato al P7MReader 3.4.0.
 
 ## Funzionalità
 
@@ -131,15 +123,15 @@ Eventi con fuso orario, giorni interi, ricorrenze (in chiaro: «ogni settimana �
 - **Storico della conversazione**: intestazioni dei messaggi citati/inoltrati trasformate in separatori leggibili (Outlook, Gmail, Zimbra, Thunderbird).
 - **PEC**: fascia con il tipo di ricevuta e i dati di certificazione letti da `daticert.xml`, indicati come dichiarati perché la firma del gestore non viene verificata; il messaggio originale in `postacert.eml` viene mostrato direttamente.
 
-### Firme digitali (motore del P7MReader 3.3.3 integrato)
+### Firme digitali (motore del P7MReader 3.4.0 integrato)
 PostaReader e [P7MReader](https://github.com/KonjikiNoYami1991/P7MReader) sono progetti fratelli: condividono la logica di verifica delle firme. P7MReader è dedicato ai soli file firmati, PostaReader la applica anche agli allegati delle mail.
 
-- **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.
+- **CAdES** (`.p7m`, anche annidati o in base64; `.p7s` detached), **PAdES** (PDF firmati, con rilevamento modifiche dopo la firma), **XAdES** (`.xml`, verifica crittografica), **JAdES** (`.json`, `.jws`), contenitori **ASiC** (`.asice`, `.asics`), riepilogo **FatturaPA**. Funziona anche sugli **allegati delle mail**, senza salvarli prima.
 - Controfirme e **marche temporali** RFC 3161 verificate (anche **qualificate eIDAS**); validazione alla data di firma per i certificati scaduti.
 - **Trusted List AgID** come fonte delle radici: aggiornata a ogni avvio, con copia offline (anche inclusa nel pacchetto), accettata solo se la sua firma XAdES è integra e il firmatario è quello indicato dalla **LOTL della Commissione UE**, che deve essere a sua volta firmata da un certificato pubblicato dalla Commissione.
 - **Stato del certificatore alla data della firma** (storico ServiceHistory) e controllo **«Qualificazione eIDAS»** (QES, AdES/QC, QSCD, firma o sigillo); certificatore riconosciuto anche per chiave/SKI dopo un rinnovo.
 - Controlli per ogni firma: integrità, legame firma-certificato, marca temporale, validità e **uso della chiave**, catena di fiducia (Trusted List + archivio di sistema: Windows, portachiavi macOS, CA della distribuzione Linux + CA aggiunte nel P7MReader), revoca OCSP/CRL in soft-fail, algoritmi, Trusted List, qualificazione.
-- **Convalida art. 32 eIDAS** (requisiti a–h e par. 2, pseudonimo) con esito **ETSI EN 319 102-1** e qualificazione **ETSI TS 119 172-4**; rapporto **ETSI TS 119 102-2** in XML, anche firmato con un tuo certificato `.p12`/`.pfx` (XAdES + PDF PAdES). Le norme seguite, con ciò che è obbligo e ciò che è indicazione, sono nel [README del P7MReader](https://github.com/KonjikiNoYami1991/P7MReader#norme-applicate). Contenitori ASiC e firme JAdES non sono supportati.
+- **Convalida art. 32 eIDAS** (requisiti a–h e par. 2, pseudonimo) con esito **ETSI EN 319 102-1** e qualificazione **ETSI TS 119 172-4**; rapporto **ETSI TS 119 102-2** in XML, anche firmato con un tuo certificato `.p12`/`.pfx` (XAdES + PDF PAdES). Le norme seguite, con ciò che è obbligo e ciò che è indicazione, sono nel [README del P7MReader](https://github.com/KonjikiNoYami1991/P7MReader#norme-applicate). I limiti di JAdES e ASiC sono nello [stesso README](https://github.com/KonjikiNoYami1991/P7MReader#firme-jades-e-contenitori-asic).
 - Esiti chiari: **Verificato / Attenzione / Non valido**, con l'elenco dei controlli per ogni firma; report **CSV/HTML** accessibili, con la qualificazione, la convalida e la Trusted List usata.
 
 ### Esportazione

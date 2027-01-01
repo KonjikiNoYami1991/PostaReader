@@ -1,7 +1,7 @@
 # CLAUDE.md — note per le sessioni di sviluppo
 
 PostaReader (ex ZimbraViewer): lettore di posta archiviata (export Zimbra/Carbonio .tgz/.zip, .eml, .msg, .pst/.ost,
-.mbox) con calendario, contatti, verifica delle firme digitali (CAdES/PAdES/XAdES, Trusted List AgID e LOTL UE) ed
+.mbox) con calendario, contatti, verifica delle firme digitali (CAdES/PAdES/XAdES/JAdES/ASiC, Trusted List AgID e LOTL UE) ed
 esportazione in PDF. Interfaccia e documentazione in **italiano** (README.en.md e le note di rilascio hanno anche la
 parte in inglese).
 
@@ -45,8 +45,10 @@ parte in inglese).
   `"revoca": false` del P7MReader spegne OCSP/CRL, non lo scaricamento dei certificati intermedi (AIA). Nessuna
   telemetria.
 - **Motore delle firme condiviso con P7MReader** (<https://github.com/KonjikiNoYami1991/P7MReader>, progetto fratello; oggi allineato alla
-  3.3.3): una correzione alla verifica in uno dei due va portata anche nell'altro, con le stesse regole e gli stessi
+  3.4.0): una correzione alla verifica in uno dei due va portata anche nell'altro, con le stesse regole e gli stessi
   esiti. Alla nuova versione allineata si aggiornano `MOTORE_FIRME` e i titoli dei README.
+- **JAdES e ASiC**: ciò che non si sa verificare (evidence record, `HttpHeaders`, `crit` sconosciuti, documenti su Internet) dà
+  «Attenzione» con il motivo, mai «Verificato» (`arcTst`: solo una nota); `jku`, `x5u` e `jwk` non si usano, nessun indirizzo scritto in una firma JAdES si apre.
 - **Firmatari della LOTL**: `FIRMATARI_LOTL` contiene i certificati pubblicati dalla Commissione. Se cambiano il programma risale
   dalle pivot LOTL; a ogni release conviene comunque riallinearli al puntatore «EU» della LOTL.
 - **WiX 5.0.2**, non 6/7 (WiX 6+ chiede la «Open Source Maintenance Fee»). MSI solo per-machine.
