@@ -88,8 +88,10 @@ script di build leggono quei file, quindi non si scrivono nomi o versioni altrov
 7. In testa alle note della release appena superata si aggiunge la riga che rimanda a `releases/latest` (la stessa
    delle altre) e si ripubblica con **Note della release** (input `tag`). Le più vecchie non vanno più toccate.
 
-**Scadenza, 17 aprile 2027**: GitHub ritira `ubuntu-22.04`, su cui si compila il pacchetto Linux (blocchi temporanei dal 23 marzo).
-Prima di allora la build Linux va spostata in un container `ubuntu:22.04`, per restare compatibili con glibc 2.35.
+**Pacchetto Linux**: si compila nel container `ubuntu:22.04` su `ubuntu-latest`, perché GitHub ritira la macchina `ubuntu-22.04` il
+17 aprile 2027. Serve a restare compatibili con glibc 2.35 (la build si ferma se il pacchetto ne chiede una più nuova). Il container è
+minimale: una libreria nuova va aggiunta al passo «Strumenti e librerie di sistema». `AGENT_TOOLSDIRECTORY` non va tolto: senza, si
+userebbe il Python della macchina, compilato per una glibc più recente.
 
 Se un job Mac risulta «cancelled» senza essere partito, GitHub non aveva macchine libere: nella pagina dell'esecuzione si usa
 **Re-run failed jobs**, che tiene i pacchetti già pronti e poi pubblica la Release. Non serve avviare una build da capo.
