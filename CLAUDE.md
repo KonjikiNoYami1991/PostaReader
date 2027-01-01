@@ -47,6 +47,8 @@ parte in inglese).
 - **Motore delle firme condiviso con P7MReader** (<https://github.com/KonjikiNoYami1991/P7MReader>, progetto fratello; oggi allineato alla
   3.3.3): una correzione alla verifica in uno dei due va portata anche nell'altro, con le stesse regole e gli stessi
   esiti. Alla nuova versione allineata si aggiornano `MOTORE_FIRME` e i titoli dei README.
+- **Firmatari della LOTL**: `FIRMATARI_LOTL` contiene i certificati pubblicati dalla Commissione. Se cambiano il programma risale
+  dalle pivot LOTL; a ogni release conviene comunque riallinearli al puntatore «EU» della LOTL.
 - **WiX 5.0.2**, non 6/7 (WiX 6+ chiede la «Open Source Maintenance Fee»). MSI solo per-machine.
 - **macOS 14 minimo** (le wheel di PyQt6 non supportano versioni precedenti).
 - Python 3.15 nelle build.
@@ -85,6 +87,12 @@ script di build leggono quei file, quindi non si scrivono nomi o versioni altrov
    tar.gz, latest.json), che le note coincidano col file e che gli SHA-256 di `latest.json` corrispondano ai pacchetti.
 7. In testa alle note della release appena superata si aggiunge la riga che rimanda a `releases/latest` (la stessa
    delle altre) e si ripubblica con **Note della release** (input `tag`). Le più vecchie non vanno più toccate.
+
+**Scadenza, 17 aprile 2027**: GitHub ritira `ubuntu-22.04`, su cui si compila il pacchetto Linux (blocchi temporanei dal 23 marzo).
+Prima di allora la build Linux va spostata in un container `ubuntu:22.04`, per restare compatibili con glibc 2.35.
+
+Se un job Mac risulta «cancelled» senza essere partito, GitHub non aveva macchine libere: nella pagina dell'esecuzione si usa
+**Re-run failed jobs**, che tiene i pacchetti già pronti e poi pubblica la Release. Non serve avviare una build da capo.
 
 ## Prove
 
